@@ -117,6 +117,7 @@
     .hero-pin{position:relative;height:auto;min-height:0;overflow:visible;padding-bottom:48px;}
     .hero-pin .hero-stage{position:static;flex:none;display:flex;flex-direction:column;align-items:flex-start;gap:14px;margin-top:20px;min-height:0;}
     .hero-pin .hero-scene-line{position:static;max-width:34em;}
+    .hero-pin .scene-sweep{display:none;}
     /* Reduced motion: the three cards rest settled inside their common
        frame — the set itself carries the boundary and the strengthened
        grid, so "in one place" reads without any sequence. */
@@ -208,6 +209,15 @@
   .hero-scene-line{
     position:absolute;left:0;top:2px;max-width:30em;margin:0;
     font-family:var(--serif);font-size:clamp(19px,2.6vw,27px);line-height:1.35;color:#EDEEF2;
+  }
+  /* Reading sweep overlay: while a scene change settles, the script
+     matches this box to the scene line's own box and a faint light
+     crosses the new copy once, from its reading start. Invisible at
+     rest; purely decorative. */
+  .scene-sweep{position:absolute;z-index:1;overflow:hidden;pointer-events:none;opacity:0;}
+  .scene-sweep-band{
+    position:absolute;top:-15%;bottom:-15%;left:0;width:55%;will-change:transform;
+    background:linear-gradient(100deg, rgba(247,247,245,0) 0%, rgba(247,247,245,.13) 50%, rgba(247,247,245,0) 100%);
   }
   /* Fragment cards + their motion stage. The set fills the stage; the
      script computes the protected scene-copy zone at the top of the stage
@@ -727,6 +737,7 @@
         </div>
         <div class="hero-stage">
           <p class="hero-scene-line" id="heroSceneLine">Your own place on the web — a space that is yours, not a corner of someone else's platform.</p>
+          <div class="scene-sweep" id="sceneSweep" aria-hidden="true"><div class="scene-sweep-band"></div></div>
           <div class="frag-set" id="fragSet">
             <div class="frag-frame" id="fragFrame" aria-hidden="true"></div>
             <div class="frag" data-frag="0" aria-hidden="true">
@@ -1330,6 +1341,35 @@
   ];
   var sceneNames = ["Your own place", "Scattered", "In one place", "What it does", "What it can do"];
   var lastScene = -1;
+  var sweepEl = document.getElementById("sceneSweep");
+  var sweepBandEl = sweepEl ? sweepEl.querySelector(".scene-sweep-band") : null;
+
+  /* ---- Scene-copy transition: Stage Breath & Reading Sweep ----
+     At each scene-change threshold the plain copy swap becomes a
+     short sequence, scrubbed by scroll progress over a band of
+     TRANS_BAND of progress centred on the threshold (so reverse
+     scrolling plays it backwards, exactly). Inside the band, local
+     t allocates: breath t 0.00–0.32 (the grid and the indigo plane
+     shift a few px and settle back), swap t 0.32–0.52 (the outgoing
+     line fades, the text flips at TRANS_SWAP, the incoming line
+     fades in rising 3px), sweep t 0.52–0.92 (a faint light crosses
+     the new copy once from its reading start), rest t 0.92–1.00.
+     Outside the band the state is exactly the settled one — stage at
+     rest, copy fully opaque — so a fast scroll lands immediately on
+     the latest scene, and the cards are never delayed: the sequence
+     reads only p, it never gates anything else. When a scroll comes
+     to rest INSIDE a band, the settle pass in the frame loop eases
+     the band's local t to the nearest settled end (back to the
+     outgoing scene before the swap point, forward to the incoming
+     scene after it) — the copy always comes to rest complete and
+     fully readable, the stage at rest, never half-swapped. Under
+     reduced motion this whole script has already returned, so there
+     is no breath and no sweep; the copy simply stands as set. */
+  var TRANS_TH = [0.13, 0.327, 0.71, 0.88];
+  var TRANS_BAND = 0.036, TRANS_SWAP = 0.42;
+  var heroBand = { k: -1, t: 0 };  /* active band + its raw local t, read by the settle pass */
+  var bandOffset = 0;              /* settle-pass offset added to the active band's t */
+  var lastLineScene = 0;
 
   /* ---- Fragment sequence: protected zones + adaptive motion stage ----
      The stage is divided before any card is placed. The headline zone
@@ -1593,6 +1633,26 @@
     var L = heroLayout;
     var rolesClear = !L || L.rolesClear;
 
+    /* Scene-copy transition state for this frame: which band (if
+       any) p sits in, and the sequence values derived from its local
+       progress tEff (raw band t plus any settle-pass offset). */
+    var bandK = -1, bandT = 0, bi2, bLo;
+    for (bi2 = 0; bi2 < TRANS_TH.length; bi2++){
+      bLo = TRANS_TH[bi2] - TRANS_BAND / 2;
+      if (p > bLo && p < bLo + TRANS_BAND){ bandK = bi2 + 1; bandT = (p - bLo) / TRANS_BAND; break; }
+    }
+    heroBand.k = bandK; heroBand.t = bandT;
+    var tEff = bandK > 0 ? Math.max(0, Math.min(1, bandT + bandOffset)) : 0;
+    /* Breath: a half-sine over the first phase — out and back to
+       rest before the copy moves. */
+    var breath = bandK > 0 && tEff < 0.32 ? Math.sin(Math.PI * tEff / 0.32) : 0;
+    var swapOp = 1, lineShift = 0, ph = 0;
+    if (bandK > 0){
+      if (tEff >= 0.32 && tEff < TRANS_SWAP){ ph = seg(tEff, 0.32, TRANS_SWAP); swapOp = 1 - ph; lineShift = -3 * ph; }
+      else if (tEff >= TRANS_SWAP && tEff < 0.52){ ph = seg(tEff, TRANS_SWAP, 0.52); swapOp = ph; lineShift = 3 * (1 - ph); }
+    }
+    var sweepU = bandK > 0 ? seg(tEff, 0.52, 0.92) : 0;
+
     if (L){
       var endFade = 1 - seg(p, 0.90, 0.985);
       var preRoles = rolesClear ? 1 : 1 - seg(p, 0.71, 0.755);
@@ -1675,8 +1735,13 @@
         fragFrame.style.clipPath = "inset(0 " + clip + "% 0 " + clip + "%)";
         fragFrame.style.transform = "scale(" + (0.97 + 0.03 * frameP).toFixed(3) + ")";
       }
-      if (gridEl) gridEl.style.setProperty("--grid-a", (0.08 + 0.07 * frameP * globalFade).toFixed(3));
+      if (gridEl) gridEl.style.setProperty("--grid-a", (0.08 + 0.07 * frameP * globalFade + 0.03 * breath).toFixed(3));
     }
+
+    /* Stage breath (grid side): the grid shifts a few px against the
+       plane's counter-shift below and settles back to rest before
+       the copy swaps. Zero outside the breath phase. */
+    if (gridEl) gridEl.style.transform = "translateX(" + (2.5 * breath).toFixed(2) + "px)";
 
     /* Headline settles back and makes room as scenes progress (wrapper only) */
     if (typeWrap){
@@ -1704,17 +1769,45 @@
     /* Scene 5: the indigo plane sweeps out into the Imagine section */
     if (planeWrap){
       var sweep = seg(p, 0.90, 1);
-      planeWrap.style.transform = "translateX(" + (sweep * 108).toFixed(2) + "%)";
+      /* The breath rides along as a small px counter-shift after the
+         scene-5 percentage sweep; it is 0 whenever the stage is at
+         rest, so the sweep itself is unchanged. */
+      planeWrap.style.transform = "translateX(" + (sweep * 108).toFixed(2) + "%) translateX(" + (-6 * breath).toFixed(1) + "px)";
     }
+    var lineFade = 1 - seg(p, 0.90, 0.97);
     if (sceneLine){
-      sceneLine.style.opacity = (1 - seg(p, 0.90, 0.97)).toFixed(3);
+      sceneLine.style.opacity = (lineFade * swapOp).toFixed(3);
+      sceneLine.style.transform = lineShift ? "translateY(" + lineShift.toFixed(1) + "px)" : "";
+    }
+    /* Reading sweep: the overlay is matched to the line's own box
+       for exactly the frames the light is crossing; at rest it is
+       fully transparent and costs nothing. */
+    if (sweepEl && sweepBandEl && sceneLine){
+      if (bandK > 0 && sweepU > 0 && sweepU < 1){
+        sweepEl.style.left = sceneLine.offsetLeft + "px";
+        sweepEl.style.top = sceneLine.offsetTop + "px";
+        sweepEl.style.width = sceneLine.offsetWidth + "px";
+        sweepEl.style.height = sceneLine.offsetHeight + "px";
+        sweepEl.style.opacity = (Math.sin(Math.PI * sweepU) * lineFade).toFixed(3);
+        sweepBandEl.style.transform = "translateX(" + lerp(-115, 205, sweepU).toFixed(1) + "%)";
+      } else {
+        sweepEl.style.opacity = "0";
+      }
     }
 
     /* Scene caption + progress */
     var scene = p < 0.13 ? 0 : (p < 0.327 ? 1 : (p < 0.71 ? 2 : (p < 0.88 ? 3 : 4)));
+    /* The line's own text flips at the swap point inside the band,
+       not at the raw threshold: before it, the outgoing line is
+       still the one on stage; after it, the incoming line is. The
+       caption and dots keep following the raw scene as before. */
+    var lineScene = bandK > 0 ? (tEff < TRANS_SWAP ? bandK - 1 : bandK) : scene;
+    if (lineScene !== lastLineScene){
+      lastLineScene = lineScene;
+      if (sceneLine) sceneLine.textContent = sceneLines[lineScene];
+    }
     if (scene !== lastScene){
       lastScene = scene;
-      if (sceneLine) sceneLine.textContent = sceneLines[scene];
       if (sceneLabel) sceneLabel.textContent = sceneNames[scene];
       heroDots.forEach(function(d, i){ d.classList.toggle("on", i <= scene); });
     }
@@ -1769,17 +1862,41 @@
     document.fonts.ready.then(function(){ computeHeroLayout(); update(); });
   }
   var lastY = -1, lastW = 0, lastH = 0;
+  var lastMoveAt = performance.now(), settleAnim = null;
   function frame(){
     var y = window.scrollY;
     var w = window.innerWidth, h = window.innerHeight;
+    var now = performance.now();
     if (w !== lastW || h !== lastH){
-      lastW = w; lastH = h; lastY = y;
+      lastW = w; lastH = h; lastY = y; lastMoveAt = now;
+      settleAnim = null; bandOffset = 0;
       fine = window.matchMedia("(min-width: 900px)").matches;
       tlPinned = window.matchMedia(TL_PIN_MQ).matches;
       computeHeroLayout();
       update();
     } else if (y !== lastY){
-      lastY = y;
+      lastY = y; lastMoveAt = now;
+      /* Scrolling again: the band's t answers to the scroll alone. */
+      settleAnim = null; bandOffset = 0;
+      update();
+    } else if (settleAnim){
+      /* Scroll at rest inside a transition band: ease the band's t
+         to its settled end (260ms, smoothstep) so the copy comes to
+         rest complete and the stage at rest. The offset touches only
+         the band's local t — global progress, and with it the cards
+         and every other scene element, is never moved or delayed. */
+      var stp = Math.min(1, (now - settleAnim.start) / 260);
+      var ste = stp * stp * (3 - 2 * stp);
+      bandOffset = settleAnim.from + (settleAnim.to - settleAnim.from) * ste;
+      if (stp >= 1){ bandOffset = settleAnim.to; settleAnim = null; }
+      update();
+    } else if (bandOffset === 0 && now - lastMoveAt > 130 &&
+               heroBand.k > 0 && heroBand.t > 0.001 && heroBand.t < 0.999){
+      /* Still for 130ms mid-band: start the settle toward the
+         nearest clean end — back to the outgoing scene before the
+         swap point, forward to the incoming scene after it. */
+      var target = heroBand.t < TRANS_SWAP ? 0 : 1;
+      settleAnim = { from: 0, to: target - heroBand.t, start: now };
       update();
     }
     window.requestAnimationFrame(frame);
