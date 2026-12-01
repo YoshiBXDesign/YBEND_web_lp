@@ -1106,9 +1106,13 @@
      position inside the scene whose progress maps to month k; the
      scroll-driven update() below renders the state, so the display is
      driven by the scroll position and stays in sync with it.
-     Mobile (no pin; progress is otherwise fixed at the complete state):
-     a click sets an override that renders that month's state and keeps
-     it while the visitor scrolls, until another cell is clicked.
+     Mobile (below 900px, no pin): the timeline follows scroll as the
+     scene passes through the viewport (see progressThrough() below).
+     A tap sets an override that renders that month's state and HOLDS
+     it while the scene stays on screen — scrolling does not fight the
+     tap. The hold clears only once the scene has fully left the
+     viewport, so when the scene re-enters, scroll control resumes
+     from the scene's current passage position.
      Reduced motion: the desktop jump is instant and the state is
      rendered directly (scroll-driven rendering is off in that mode);
      the mobile override works the same. Registered before the
@@ -1188,6 +1192,20 @@
     var total = r.height - window.innerHeight;
     if (total <= 0) return 1;
     var p = -r.top / total;
+    return Math.max(0, Math.min(1, p));
+  }
+  /* Passage progress for an UNPINNED scene (mobile pricing): 0 at the
+     moment the scene's top edge enters at the viewport's bottom edge,
+     1 at the moment its bottom edge leaves at the viewport's top edge,
+     linear in between. The page itself scrolls normally throughout —
+     nothing is pinned or hijacked; the timeline merely reflects where
+     the scene currently is on its way through. */
+  function progressThrough(scene){
+    var r = scene.getBoundingClientRect();
+    var vh = window.innerHeight;
+    var total = r.height + vh;
+    if (total <= 0) return 1;
+    var p = (vh - r.top) / total;
     return Math.max(0, Math.min(1, p));
   }
   function seg(p, a, b){ return Math.max(0, Math.min(1, (p - a) / (b - a))); }
@@ -1386,11 +1404,27 @@
     /* Hero scenes (pinned on desktop and mobile; mobile uses fewer, shorter steps) */
     if (heroScene) heroUpdate(progressOf(heroScene));
 
-    /* Pricing timeline (mobile: a clicked month's override wins over
-       the fixed complete state until another cell is clicked) */
+    /* Pricing timeline. Desktop: pinned-scene progress, unchanged.
+       Mobile (no pin): scroll-follow via progressThrough() — month 1
+       as the scene enters, complete as it leaves. A tapped month's
+       override wins while the scene is anywhere on screen; once the
+       scene has fully left the viewport the override is dropped, so
+       re-entering hands control back to the scroll position with no
+       fighting or jitter in between. */
     if (tlScene){
-      var pp = fine ? progressOf(tlScene) : (tlOverride !== null ? tlOverride : 1);
-      renderPricing(pp);
+      if (fine){
+        renderPricing(progressOf(tlScene));
+      } else if (tlOverride !== null){
+        var tlr = tlScene.getBoundingClientRect();
+        if (tlr.bottom <= 0 || tlr.top >= window.innerHeight){
+          tlOverride = null;
+          renderPricing(progressThrough(tlScene));
+        } else {
+          renderPricing(tlOverride);
+        }
+      } else {
+        renderPricing(progressThrough(tlScene));
+      }
     }
   }
   function onScroll(){
