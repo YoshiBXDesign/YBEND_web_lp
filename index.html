@@ -401,9 +401,20 @@
 
   /* ---------- Pricing pinned scene ---------- */
   .pricing-scene{background:var(--bg);scroll-margin-top:calc(var(--header-h) + 12px);}
-  @media (min-width:900px){ .pricing-scene{height:300vh;} }
+  /* Pinned pricing scene: desktop, plus portrait tablets (641–899px wide
+     with a tall viewport — iPad mini portrait is 744×1133). Portrait
+     tablets previously fell into the unpinned passage mapping below
+     900px: progress was spread over the whole block's travel through
+     the viewport, so the state was already near month 7 when the track
+     reached mid-screen and the last months completed after the track
+     had scrolled off — the fill never matched what was on screen.
+     Pinning them like desktop locks the fill to the scroll 1:1.
+     Phones stay unpinned: at ≤640px the track wraps to three rows and
+     the block is too tall to hold in one pinned viewport. The JS
+     tlPinned flag mirrors this exact media list. */
+  @media (min-width:900px), (min-width:641px) and (max-width:899px) and (min-height:900px){ .pricing-scene{height:300vh;} }
   .pricing-pin{padding:100px 0 60px;}
-  @media (min-width:900px){
+  @media (min-width:900px), (min-width:641px) and (max-width:899px) and (min-height:900px){
     .pricing-pin{position:sticky;top:0;min-height:100svh;display:flex;flex-direction:column;justify-content:center;padding:calc(var(--header-h) + 16px) 0 30px;}
   }
   .pricing-pin h2{font-size:clamp(32px,4.6vw,50px);}
@@ -418,7 +429,7 @@
     border:1px solid var(--card-line);background:var(--card);border-radius:5px;
     min-height:64px;padding:8px 6px;font-size:11px;line-height:1.35;color:var(--ink-soft);
     display:flex;flex-direction:column;justify-content:flex-end;gap:2px;
-    transition:background .35s,border-color .35s,color .35s;
+    transition:background .15s,border-color .15s,color .15s;
     font-family:var(--sans);text-align:left;cursor:pointer;
     -webkit-appearance:none;appearance:none;
   }
@@ -426,7 +437,7 @@
   .seg.filled:hover{border-color:var(--karashi);}
   .seg.free-seg.filled:hover{border-color:var(--shu);}
   .seg:focus-visible{outline:2px solid var(--shu);outline-offset:2px;}
-  .seg b{font-size:12.5px;color:var(--ink);font-weight:700;transition:color .35s;}
+  .seg b{font-size:12.5px;color:var(--ink);font-weight:700;transition:color .15s;}
   .seg.filled{background:var(--ai);border-color:var(--ai);color:#C9CEDD;}
   .seg.filled b{color:#FFF;}
   .seg.free-seg.filled{background:var(--karashi);border-color:var(--karashi);color:#4A3D10;}
@@ -1090,6 +1101,13 @@
   "use strict";
   var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   var fine = window.matchMedia("(min-width: 900px)").matches;
+  /* Pricing pin state mirrors the CSS media list exactly: pinned on
+     desktop AND on portrait tablets (641–899px wide, ≥900px tall);
+     unpinned passage-follow only on phones / short viewports. Kept
+     separate from `fine` because the hero layout still switches on
+     width alone. Refreshed in the frame loop's resize branch. */
+  var TL_PIN_MQ = "(min-width: 900px), (min-width: 641px) and (max-width: 899px) and (min-height: 900px)";
+  var tlPinned = window.matchMedia(TL_PIN_MQ).matches;
 
   /* Mockup forms: visual only, send nothing. */
   [["applyForm","applySent"],["askForm","askSent"]].forEach(function(pair){
@@ -1102,11 +1120,12 @@
   });
 
   /* ---- Pricing timeline: clickable month cells ----
-     Desktop (scene pinned): clicking cell Mk scrolls the window to the
+     Pinned scene (desktop and portrait tablets — see tlPinned):
+     clicking cell Mk scrolls the window to the
      position inside the scene whose progress maps to month k; the
      scroll-driven update() below renders the state, so the display is
      driven by the scroll position and stays in sync with it.
-     Mobile (below 900px, no pin): the timeline follows scroll as the
+     Unpinned (phones / short viewports, no pin): the timeline follows scroll as the
      scene passes through the viewport (see progressThrough() below).
      A tap sets an override that renders that month's state and HOLDS
      it while the scene stays on screen — scrolling does not fight the
@@ -1158,7 +1177,7 @@
       var low = (i + 0.5) / segs.length;
       var high = Math.min(1, (i + 1.5) / segs.length);
       var p = (low + high) / 2;
-      if (fine){
+      if (tlPinned){
         /* Measure the scene exactly as progressOf() does — height and
            document top from the same getBoundingClientRect() — so the
            target and the at-rest measurement share no offset
@@ -1233,19 +1252,35 @@
   var sceneNames = ["Your own place", "Scattered", "In one place", "What it does", "What it can do"];
   var lastScene = -1;
 
-  function heroUpdate(p){
+  /* Measured sizes — every layout below is placed from these, so the
+     cards are guaranteed clear of each other and fully inside the stage
+     at any viewport size and any scroll position. Measured once and
+     cached (refreshed on viewport-size changes and once webfonts land):
+     reading layout on every scroll frame forces a synchronous reflow
+     each time and makes the scenes stutter on tablet hardware. */
+  var heroCache = null;
+  function measureHero(){
     var stage = document.querySelector(".hero-stage");
-    var SW = stage ? stage.clientWidth : 0;
-    var SH = stage ? stage.clientHeight : 0;
-    var scale = Math.min(1, SW / 980);
-
-    /* Measured sizes — every layout below is placed from these, so the
-       cards are guaranteed clear of each other and fully inside the stage
-       at any viewport size and any scroll position. */
+    if (!stage){ heroCache = null; return; }
     var sizes = [];
     frags.forEach(function(f){ sizes.push([f.offsetWidth, f.offsetHeight]); });
     var rolesEl = document.getElementById("heroRoles");
-    var rolesW = rolesEl ? rolesEl.offsetWidth : 0;
+    heroCache = {
+      SW: stage.clientWidth,
+      SH: stage.clientHeight,
+      sizes: sizes,
+      rolesW: rolesEl ? rolesEl.offsetWidth : 0,
+      lineH: sceneLine ? sceneLine.offsetHeight : 0
+    };
+  }
+
+  function heroUpdate(p){
+    if (!heroCache) measureHero();
+    var SW = heroCache ? heroCache.SW : 0;
+    var SH = heroCache ? heroCache.SH : 0;
+    var scale = Math.min(1, SW / 980);
+    var sizes = heroCache ? heroCache.sizes : [];
+    var rolesW = heroCache ? heroCache.rolesW : 0;
     var GAP = 16, SLOT = 9; /* the dashed slot outline extends 7px past the card */
 
     /* Start, scattered and aligned (Scene 3 · "In one place") states.
@@ -1289,7 +1324,7 @@
       startPos = [[ux0 * k, 6, 0], [ux1 * k, -34, 0], [ux2 * k, 6, 0]];
       scatPos = [[-330 * scale, -118, -7], [30 * scale, -178, 5], [320 * scale, 96, -4]];
     } else {
-      var lineH = sceneLine ? sceneLine.offsetHeight : 0;
+      var lineH = heroCache ? heroCache.lineH : 0;
       var stackGap = 10;
       var stackH = sizes[0][1] + sizes[1][1] + sizes[2][1] + stackGap * 2;
       var stackTop = lineH + 10 + Math.max(0, (SH - lineH - 10 - stackH) * 0.3);
@@ -1395,24 +1430,26 @@
     }
   }
 
-  ownLine.style.transition = "opacity .5s ease, transform .5s ease";
+  /* No CSS transition on the ownership line: renderPricing() rewrites its
+     opacity/transform on every scroll frame, and a transition would make
+     it chase each new value instead of tracking the scroll. */
 
-  var ticking = false;
   function update(){
-    ticking = false;
 
     /* Hero scenes (pinned on desktop and mobile; mobile uses fewer, shorter steps) */
     if (heroScene) heroUpdate(progressOf(heroScene));
 
-    /* Pricing timeline. Desktop: pinned-scene progress, unchanged.
-       Mobile (no pin): scroll-follow via progressThrough() — month 1
+    /* Pricing timeline. Pinned (desktop and portrait tablets):
+       pinned-scene progress via progressOf(), identical in both.
+       Unpinned (phones / short viewports): scroll-follow via
+       progressThrough() — month 1
        as the scene enters, complete as it leaves. A tapped month's
        override wins while the scene is anywhere on screen; once the
        scene has fully left the viewport the override is dropped, so
        re-entering hands control back to the scroll position with no
        fighting or jitter in between. */
     if (tlScene){
-      if (fine){
+      if (tlPinned){
         renderPricing(progressOf(tlScene));
       } else if (tlOverride !== null){
         var tlr = tlScene.getBoundingClientRect();
@@ -1427,12 +1464,38 @@
       }
     }
   }
-  function onScroll(){
-    if (!ticking){ ticking = true; window.requestAnimationFrame(update); }
+  /* The scenes are driven by a per-frame polling loop, not by scroll
+     events. iOS Safari / WKWebView does not dispatch scroll events
+     during momentum scrolling — they arrive only once the scroll comes
+     to rest — so an event-driven page freezes mid-fling and then jumps
+     to catch up: the action feels a beat behind the finger, in portrait
+     and landscape alike. window.scrollY, by contrast, reflects the true
+     on-screen position on every frame, so polling it in rAF keeps the
+     hero and the pricing timeline locked to the scroll. Frames where
+     nothing moved are skipped; a viewport-size change (rotation, URL
+     bar show/hide) first re-derives the layout mode and the cached
+     hero measurements, then updates. */
+  if (document.fonts && document.fonts.ready){
+    document.fonts.ready.then(function(){ measureHero(); update(); });
   }
-  window.addEventListener("scroll", onScroll, {passive: true});
-  window.addEventListener("resize", onScroll);
+  var lastY = -1, lastW = 0, lastH = 0;
+  function frame(){
+    var y = window.scrollY;
+    var w = window.innerWidth, h = window.innerHeight;
+    if (w !== lastW || h !== lastH){
+      lastW = w; lastH = h; lastY = y;
+      fine = window.matchMedia("(min-width: 900px)").matches;
+      tlPinned = window.matchMedia(TL_PIN_MQ).matches;
+      measureHero();
+      update();
+    } else if (y !== lastY){
+      lastY = y;
+      update();
+    }
+    window.requestAnimationFrame(frame);
+  }
   update();
+  window.requestAnimationFrame(frame);
 })();
 </script>
 </body>
