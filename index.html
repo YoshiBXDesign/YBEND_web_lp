@@ -102,8 +102,8 @@
   }
 
   /* ---------- Hero: OWN YOUR SPACE ---------- */
-  .hero-scene{background:var(--ai-deep);color:var(--washi);position:relative;height:480vh;}
-  @media (max-width:899px){ .hero-scene{height:320vh;} }
+  .hero-scene{background:var(--ai-deep);color:var(--washi);position:relative;height:600vh;}
+  @media (max-width:899px){ .hero-scene{height:390vh;} }
   .hero-pin{
     position:sticky;top:0;height:100svh;min-height:0;overflow:hidden;
     display:flex;flex-direction:column;
@@ -117,7 +117,20 @@
     .hero-pin{position:relative;height:auto;min-height:0;overflow:visible;padding-bottom:48px;}
     .hero-pin .hero-stage{position:static;flex:none;display:flex;flex-direction:column;align-items:flex-start;gap:14px;margin-top:20px;min-height:0;}
     .hero-pin .hero-scene-line{position:static;max-width:34em;}
-    .hero-pin .frag[data-frag]{position:static;transform:none;width:min(320px,100%);}
+    /* Reduced motion: the three cards rest settled inside their common
+       frame — the set itself carries the boundary and the strengthened
+       grid, so "in one place" reads without any sequence. */
+    .hero-pin .frag-set{
+      position:static;display:flex;flex-direction:column;gap:12px;
+      width:min(560px,100%);padding:16px;border-radius:10px;
+      border:1px solid rgba(198,161,74,.85);
+      background-image:
+        linear-gradient(to right, rgba(247,247,245,.13) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(247,247,245,.13) 1px, transparent 1px);
+      background-size:12.5% 100%, 100% 25%;
+    }
+    .hero-pin .frag{position:static;transform:none;width:100%;opacity:1;}
+    .hero-pin .frag-frame{display:none;}
     .hero-pin .hero-roles{position:static;text-align:left;}
     .hero-progress{display:none;}
   }
@@ -126,12 +139,12 @@
   .hero-gridlines{position:absolute;inset:0;pointer-events:none;}
   .hero-gridlines::before,.hero-gridlines::after{content:"";position:absolute;inset:0;}
   .hero-gridlines::before{
-    background-image:linear-gradient(to right, rgba(247,247,245,.08) 1px, transparent 1px);
+    background-image:linear-gradient(to right, rgba(247,247,245,var(--grid-a,.08)) 1px, transparent 1px);
     background-size:12.5% 100%;
     transform-origin:left center;animation:gridDrawX 1.5s cubic-bezier(.22,.8,.3,1) both;
   }
   .hero-gridlines::after{
-    background-image:linear-gradient(to bottom, rgba(247,247,245,.08) 1px, transparent 1px);
+    background-image:linear-gradient(to bottom, rgba(247,247,245,var(--grid-a,.08)) 1px, transparent 1px);
     background-size:100% 25%;
     transform-origin:center top;animation:gridDrawY 1.5s cubic-bezier(.22,.8,.3,1) both;
   }
@@ -192,26 +205,47 @@
     position:absolute;left:0;top:2px;max-width:30em;margin:0;
     font-family:var(--serif);font-size:clamp(19px,2.6vw,27px);line-height:1.35;color:#EDEEF2;
   }
-  /* Scattered fragments */
+  /* Fragment cards + their motion stage. The set fills the stage; the
+     script computes the protected scene-copy zone at the top of the stage
+     and places every SETTLED slot inside the remaining motion stage, so
+     a settled card never reaches the headline, the scene copy, or the
+     commercial zone below. The large presentation is the one exception:
+     it is sized from the viewport (about 70% of its width, at most 70%
+     of its height) and centred in the stage area, so at peak a card may
+     momentarily cover part of the headline or scene copy — that is the
+     intent of the big presentation — before it shrinks back into its
+     slot. The commercial zone itself is never animated. */
+  .frag-set{position:absolute;inset:0;z-index:2;}
+  /* Completion beat: the common boundary that draws around the settled
+     set, with the grid strengthened inside it. Positioned by the script
+     over the settled group's bounding box. */
+  .frag-frame{
+    position:absolute;z-index:1;pointer-events:none;opacity:0;
+    border:1px solid rgba(198,161,74,.9);border-radius:10px;
+    background-image:
+      linear-gradient(to right, rgba(247,247,245,.14) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(247,247,245,.14) 1px, transparent 1px);
+    background-size:12.5% 100%, 100% 25%;
+  }
   .frag{
     position:absolute;left:50%;top:58%;z-index:2;
     background:var(--washi);color:var(--sumi);border-radius:6px;
-    padding:12px 16px;min-width:168px;
+    padding:14px 18px;width:264px;max-width:94%;
+    transform-origin:center center;
     box-shadow:0 18px 38px rgba(4,7,18,.4);will-change:transform,opacity;
   }
-  .frag .f-tag{font-size:10.5px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--shu);display:block;margin-bottom:3px;}
-  .frag .f-name{font-family:var(--serif);font-size:17px;line-height:1.2;display:block;}
-  .frag .f-sub{font-size:12px;color:#6A6E74;display:block;margin-top:2px;}
+  .frag .f-tag{font-size:11px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--shu);display:block;margin-bottom:3px;}
+  .frag .f-name{font-family:var(--serif);font-size:18px;line-height:1.2;display:block;}
+  .frag .f-sub{font-size:14px;line-height:1.45;color:#5F646B;display:block;margin-top:2px;}
   .frag .f-slot{position:absolute;inset:-7px;border:1px dashed rgba(198,161,74,.0);border-radius:9px;pointer-events:none;}
-  /* Settled default (no JS / reduced motion): fragments rest aligned in the grid.
+  /* Settled default (no JS): the cards rest in a row in the stage.
      Scroll JS overrides these transforms inline while the scenes run. */
-  .frag[data-frag="0"]{transform:translate(calc(-50% - 356px),calc(-50% - 54px));}
-  .frag[data-frag="1"]{transform:translate(calc(-50% - 78px),calc(-50% - 54px));}
-  .frag[data-frag="2"]{transform:translate(calc(-50% - 217px),calc(-50% + 54px));}
+  .frag[data-frag="0"]{transform:translate(calc(-50% - 296px),-50%);}
+  .frag[data-frag="1"]{transform:translate(-50%,-50%);}
+  .frag[data-frag="2"]{transform:translate(calc(-50% + 296px),-50%);}
   @media (min-width:900px) and (max-width:1099px){
-    .frag[data-frag="0"]{transform:translate(calc(-50% - 280px),calc(-50% - 54px));}
-    .frag[data-frag="1"]{transform:translate(calc(-50% - 2px),calc(-50% - 54px));}
-    .frag[data-frag="2"]{transform:translate(calc(-50% - 141px),calc(-50% + 54px));}
+    .frag[data-frag="0"]{transform:translate(calc(-50% - 232px),-50%);}
+    .frag[data-frag="2"]{transform:translate(calc(-50% + 232px),-50%);}
   }
   /* Role lines (Scene 4) */
   .hero-roles{list-style:none;margin:0;padding:0;position:absolute;right:0;top:0;text-align:right;z-index:2;}
@@ -228,14 +262,13 @@
     .hero-roles{top:auto;bottom:0;right:0;text-align:right;}
     .hero-roles li{font-size:19px;line-height:1.45;}
     /* Mobile cards restack vertically — the script measures them and lays
-       out a column under the scene line. These transforms are only the
-       no-JS fallback of that same stack, never scaled-down desktop
-       coordinates. */
-    .frag{width:min(300px,92%);min-width:0;padding:10px 14px;}
-    .frag[data-frag="0"]{transform:translate(-50%,calc(-50% - 98px));}
+       out a column in the motion stage under the scene line. These
+       transforms are only the no-JS fallback of that same stack, never
+       scaled-down desktop coordinates. Card text is never shrunk. */
+    .frag{width:min(280px,92%);padding:12px 16px;}
+    .frag[data-frag="0"]{transform:translate(-50%,calc(-50% - 94px));}
     .frag[data-frag="1"]{transform:translate(-50%,-50%);}
-    .frag[data-frag="2"]{transform:translate(-50%,calc(-50% + 98px));}
-    .frag .f-name{font-size:14.5px;}
+    .frag[data-frag="2"]{transform:translate(-50%,calc(-50% + 94px));}
     .hero-scene-line{max-width:19em;font-size:18px;}
   }
   @media (max-width:899px) and (max-height:720px){
@@ -651,23 +684,26 @@
         </div>
         <div class="hero-stage">
           <p class="hero-scene-line" id="heroSceneLine">Your own place on the web — a space that is yours, not a corner of someone else's platform.</p>
-          <div class="frag" data-frag="0" aria-hidden="true">
-            <span class="f-slot"></span>
-            <span class="f-tag">Elsewhere</span>
-            <span class="f-name">Social profile</span>
-            <span class="f-sub">Your photos and posts on a social platform</span>
-          </div>
-          <div class="frag" data-frag="1" aria-hidden="true">
-            <span class="f-slot"></span>
-            <span class="f-tag">Elsewhere</span>
-            <span class="f-name">Map listing</span>
-            <span class="f-sub">Your business hours and location</span>
-          </div>
-          <div class="frag" data-frag="2" aria-hidden="true">
-            <span class="f-slot"></span>
-            <span class="f-tag">Elsewhere</span>
-            <span class="f-name">Messages</span>
-            <span class="f-sub">Customer questions and booking requests</span>
+          <div class="frag-set" id="fragSet">
+            <div class="frag-frame" id="fragFrame" aria-hidden="true"></div>
+            <div class="frag" data-frag="0" aria-hidden="true">
+              <span class="f-slot"></span>
+              <span class="f-tag">Elsewhere</span>
+              <span class="f-name">Social profile</span>
+              <span class="f-sub">Your photos and posts on a social platform</span>
+            </div>
+            <div class="frag" data-frag="1" aria-hidden="true">
+              <span class="f-slot"></span>
+              <span class="f-tag">Elsewhere</span>
+              <span class="f-name">Map listing</span>
+              <span class="f-sub">Your business hours and location</span>
+            </div>
+            <div class="frag" data-frag="2" aria-hidden="true">
+              <span class="f-slot"></span>
+              <span class="f-tag">Elsewhere</span>
+              <span class="f-name">Messages</span>
+              <span class="f-sub">Customer questions and booking requests</span>
+            </div>
           </div>
           <ul class="hero-roles" id="heroRoles" aria-label="What your website does">
             <li data-role="0">Present your services</li>
@@ -1252,159 +1288,320 @@
   var sceneNames = ["Your own place", "Scattered", "In one place", "What it does", "What it can do"];
   var lastScene = -1;
 
-  /* Measured sizes — every layout below is placed from these, so the
-     cards are guaranteed clear of each other and fully inside the stage
-     at any viewport size and any scroll position. Measured once and
-     cached (refreshed on viewport-size changes and once webfonts land):
-     reading layout on every scroll frame forces a synchronous reflow
-     each time and makes the scenes stutter on tablet hardware. */
-  var heroCache = null;
-  function measureHero(){
+  /* ---- Fragment sequence: protected zones + adaptive motion stage ----
+     The stage is divided before any card is placed. The headline zone
+     sits above the stage and the commercial zone below it, so neither
+     can ever be reached. Inside the stage, the scene-copy zone is
+     protected: its height is reserved as the tallest of the scene lines
+     that share the stage with the cards, so the motion stage below it
+     never shifts as the copy changes. Settled card sizes and slots
+     are all computed from the REMAINING motion stage (per orientation,
+     from its actual dimensions — never from one desktop layout), and
+     every settled slot is clamped inside it, rotation corners, dashed
+     outline and shadow included. The large presentation is sized from
+     the viewport instead (see computeHeroLayout), so it may pass over
+     the copy zone at peak by design.
+     Choreography (scroll-driven, so reverse scrolling reverses it
+     exactly): the "In one place" copy stands alone first; then each
+     card in turn appears LARGE at the motion-stage centre, slightly
+     tilted, holds to be read, then shrinks and travels to its slot,
+     straightening to level as it settles. Only one card is ever in
+     motion. When all three are settled, a common frame draws around
+     the set and the grid strengthens — one formed space.
+     The layout is measured once and cached (refreshed on viewport-size
+     changes and once webfonts land): reading layout on every scroll
+     frame forces a synchronous reflow each time and makes the scenes
+     stutter on tablet hardware. */
+  var fragFrame = document.getElementById("fragFrame");
+  var gridEl = document.querySelector(".hero-gridlines");
+  var SEQ_START = 0.331, SEQ_BAND = 0.114;  /* per card: fade 12% · hold 54% · travel 34% — the band is ~2.5× the previous scroll distance (pin lengthened to match), so every phase takes ~2.5× the scroll it used to, hold still longest */
+  var FRAME_A = 0.675, FRAME_B = 0.710;      /* completion beat, shifted later by the same stretch */
+  var TILTS = [-4, 3, -2.5];
+  var heroLayout = null;
+
+  function probeHero(widths){
+    var out = [];
+    for (var i = 0; i < 3; i++){
+      frags[i].style.left = "0px";
+      frags[i].style.top = "0px";
+      frags[i].style.width = widths[i] + "px";
+      out.push([frags[i].offsetWidth, frags[i].offsetHeight]);
+    }
+    return out;
+  }
+
+  function computeHeroLayout(){
     var stage = document.querySelector(".hero-stage");
-    if (!stage){ heroCache = null; return; }
-    var sizes = [];
-    frags.forEach(function(f){ sizes.push([f.offsetWidth, f.offsetHeight]); });
+    if (!stage || !sceneLine){ heroLayout = null; return; }
+    var SW = stage.clientWidth, SH = stage.clientHeight;
+    /* Protected scene-copy zone: the tallest of the lines that actually
+       share the stage with the cards — "In one place" (index 2) and
+       "What it does" (index 3). The earlier lines are gone before the
+       first card arrives, so reserving for them would only starve the
+       motion stage on short landscape stages. */
+    var keepText = sceneLine.textContent;
+    var lineMax = 0;
+    [2, 3].forEach(function(idx){
+      sceneLine.textContent = sceneLines[idx];
+      lineMax = Math.max(lineMax, sceneLine.offsetHeight);
+    });
+    sceneLine.textContent = keepText;
+    var lineZoneH = lineMax + 14;
     var rolesEl = document.getElementById("heroRoles");
-    heroCache = {
-      SW: stage.clientWidth,
-      SH: stage.clientHeight,
-      sizes: sizes,
-      rolesW: rolesEl ? rolesEl.offsetWidth : 0,
-      lineH: sceneLine ? sceneLine.offsetHeight : 0
+    var rolesW = rolesEl ? rolesEl.offsetWidth : 0;
+    var rolesH = rolesEl ? rolesEl.offsetHeight : 0;
+    var MR = { x: 0, y: lineZoneH, w: SW, h: Math.max(0, SH - lineZoneH) };
+    var GAP = 16, SGAP = 10;
+    var mode = null, sizes = null, groupW = 0, groupH = 0, rel = null;
+
+    /* Arrangement 1 — horizontal row (desktop, tablet landscape):
+       final width 288px on wide stages, 250px on narrower ones. If the
+       row is too tall for a short stage, the widest row is tried next:
+       wider cards wrap less and stand shorter. */
+    if (MR.w >= 840 && MR.w >= MR.h * 2.2){
+      var rowTarget = Math.min(MR.w >= 1024 ? 288 : 250, (MR.w - GAP * 2) / 3);
+      var rowWide = (MR.w - GAP * 2) / 3;
+      var rowCands = rowWide > rowTarget + 4 ? [rowTarget, rowWide] : [rowTarget];
+      for (var rc = 0; rc < rowCands.length && !mode; rc++){
+        var rw = rowCands[rc];
+        if (rw < 220) continue;
+        var szR = probeHero([rw, rw, rw]);
+        var rH = Math.max(szR[0][1], szR[1][1], szR[2][1]);
+        if (rH <= MR.h - 4){
+          mode = "row"; sizes = szR; groupW = rw * 3 + GAP * 2; groupH = rH;
+          rel = [0, 1, 2].map(function(i){ return [rw / 2 + i * (rw + GAP), rH / 2]; });
+        }
+      }
+    }
+    /* Arrangement 2 — vertical stack (tablet portrait, smartphone):
+       cards take about 70% of the stage width (clamped 230–480px);
+       a wider second candidate stands shorter if height is scarce. */
+    if (!mode){
+      var stackBase = Math.max(230, Math.min(480, MR.w * 0.7, MR.w - 16));
+      var stackWide = Math.min(MR.w - 16, 520);
+      var stackCands = stackWide > stackBase + 4 ? [stackBase, stackWide] : [stackBase];
+      var stackW = stackBase, szS = null, sH = 0, stackRel = null;
+      for (var sc = 0; sc < stackCands.length && !mode; sc++){
+        var sw2 = stackCands[sc];
+        var szTry = probeHero([sw2, sw2, sw2]);
+        var hTry = szTry[0][1] + szTry[1][1] + szTry[2][1] + SGAP * 2;
+        var relTry = [], yy = 0;
+        for (var a = 0; a < 3; a++){ relTry.push([sw2 / 2, yy + szTry[a][1] / 2]); yy += szTry[a][1] + SGAP; }
+        stackW = sw2; szS = szTry; sH = hTry; stackRel = relTry;
+        if (hTry <= MR.h - 4){
+          mode = "stack"; sizes = szTry; groupW = sw2; groupH = hTry; rel = relTry;
+        }
+      }
+      if (!mode){
+        /* Arrangement 3 — 2 + 1, preferred over shrinking card text
+           when the stack cannot fit the stage height. */
+        var topW = Math.max(150, (MR.w - GAP) / 2);
+        var szT = probeHero([topW, topW, stackW]);
+        var tH = Math.max(szT[0][1], szT[1][1]);
+        var totH = tH + SGAP + szT[2][1];
+        if (totH <= MR.h - 4){
+          mode = "2plus1"; sizes = szT;
+          groupW = Math.max(topW * 2 + GAP, stackW); groupH = totH;
+          var off = (groupW - (topW * 2 + GAP)) / 2;
+          rel = [[off + topW / 2, tH / 2],
+                 [off + topW + GAP + topW / 2, tH / 2],
+                 [groupW / 2, tH + SGAP + szT[2][1] / 2]];
+        } else {
+          /* Nothing fits whole: keep the stack (least-bad) and let the
+             slot clamp below keep it inside the stage; card text is
+             still never shrunk. Re-probe so the widths on the elements
+             match the sizes the layout math uses. */
+          probeHero([stackW, stackW, stackW]);
+          mode = "stack"; sizes = szS; groupW = stackW; groupH = sH; rel = stackRel;
+        }
+      }
+    }
+
+    /* Settled-group placement: the group must sit wholly inside the
+       motion stage. For Scene 4 it should also clear the role-lines
+       rect (top-right on wide stages, bottom-right on narrow ones);
+       placements are tried centred first, then shifted. If none
+       clears the roles, the layout is still used and the cards fade
+       out before the role lines enter (rolesClear = false). */
+    var RR = fine
+      ? { x: SW - rolesW, y: 0, w: rolesW, h: rolesH }
+      : { x: SW - rolesW, y: SH - rolesH, w: rolesW, h: rolesH };
+    function hitsRoles(gx, gy, m){
+      return gx < RR.x + RR.w + m && gx + groupW > RR.x - m &&
+             gy < RR.y + RR.h + m && gy + groupH > RR.y - m;
+    }
+    function insideMR(gx, gy){
+      /* The dashed slot outlines extend 7px past the cards: the group
+         counts as inside only with its outlines inside too. */
+      return gx - 7 >= MR.x - 1 && gy - 7 >= MR.y - 1 &&
+             gx + groupW + 7 <= MR.x + MR.w + 1 && gy + groupH + 7 <= MR.y + MR.h + 1;
+    }
+    var cx0 = MR.x + (MR.w - groupW) / 2, cy0 = MR.y + (MR.h - groupH) / 2;
+    var cands = [
+      [cx0, cy0],
+      [MR.x, cy0],
+      [cx0, MR.y],
+      [MR.x, MR.y],
+      [cx0, MR.y + MR.h - groupH],
+      [MR.x + MR.w - groupW, cy0]
+    ];
+    var origin = null, rolesClear = false, ci2, cj, cm;
+    for (cm = 0; cm < 2 && !origin; cm++){
+      var margin = cm === 0 ? 10 : 2;
+      for (ci2 = 0; ci2 < cands.length; ci2++){
+        if (insideMR(cands[ci2][0], cands[ci2][1]) && !hitsRoles(cands[ci2][0], cands[ci2][1], margin)){
+          origin = cands[ci2]; rolesClear = true; break;
+        }
+      }
+    }
+    if (!origin){
+      for (cj = 0; cj < cands.length; cj++){
+        if (insideMR(cands[cj][0], cands[cj][1])){ origin = cands[cj]; break; }
+      }
+    }
+    if (!origin){
+      origin = [Math.max(MR.x + 7, Math.min(cx0, MR.x + MR.w - groupW - 7)),
+                Math.max(MR.y + 7, Math.min(cy0, MR.y + MR.h - groupH - 7))];
+    }
+    var slots = rel.map(function(r){ return [origin[0] + r[0], origin[1] + r[1]]; });
+    /* Final guarantee, whatever the solver chose: every settled slot is
+       clamped so the card and its dashed outline stay inside the
+       motion stage. A no-op when an arrangement fitted cleanly; on a
+       stage too short for any arrangement the cards compress toward
+       the centre (and may touch each other) rather than ever reach a
+       protected zone. */
+    slots = slots.map(function(s, i){
+      var hw = sizes[i][0] / 2 + 7, hh = sizes[i][1] / 2 + 7;
+      var cx = MR.w >= hw * 2 ? Math.max(MR.x + hw, Math.min(MR.x + MR.w - hw, s[0])) : MR.x + MR.w / 2;
+      var cy = MR.h >= hh * 2 ? Math.max(MR.y + hh, Math.min(MR.y + MR.h - hh, s[1])) : MR.y + MR.h / 2;
+      return [cx, cy];
+    });
+    /* The completion frame wraps the settled slots as clamped. */
+    var fMinX = Infinity, fMinY = Infinity, fMaxX = -Infinity, fMaxY = -Infinity;
+    slots.forEach(function(s, i){
+      fMinX = Math.min(fMinX, s[0] - sizes[i][0] / 2);
+      fMaxX = Math.max(fMaxX, s[0] + sizes[i][0] / 2);
+      fMinY = Math.min(fMinY, s[1] - sizes[i][1] / 2);
+      fMaxY = Math.max(fMaxY, s[1] + sizes[i][1] / 2);
+    });
+    var frameRect = { x: fMinX - 12, y: fMinY - 12, w: (fMaxX - fMinX) + 24, h: (fMaxY - fMinY) + 24 };
+
+    /* Large presentation: centre of the stage area, sized from the
+       VIEWPORT — peak width about 70% of the viewport width, peak
+       height no more than about 70% of the viewport height, with the
+       tilt included in both measurements. The presentation is
+       deliberately NOT confined to the motion stage: at peak a card
+       may momentarily cover part of the headline or scene copy (that
+       is the point of the big presentation, and it is what lets short
+       landscape stages present large and tilted too). Only the
+       settled slots are confined to the motion stage. The scale never
+       drops below 1: where a card's settled size already meets the
+       viewport target (portrait stack, phones), it presents at its
+       settled size rather than shrinking to present. */
+    var bigX = SW / 2, bigY = SH / 2;
+    var peakW = window.innerWidth * 0.7, peakH = window.innerHeight * 0.7;
+    var bigScale = [], bigTilt = [];
+    sizes.forEach(function(sz, i){
+      var rad = Math.abs(TILTS[i]) * Math.PI / 180;
+      var sn = Math.sin(rad), cs = Math.cos(rad);
+      var bw = sz[0] * cs + sz[1] * sn;
+      var bh = sz[0] * sn + sz[1] * cs;
+      var s = Math.min(peakW / bw, peakH / bh);
+      bigScale.push(Math.max(1, s));
+      bigTilt.push(TILTS[i]);
+    });
+
+    heroLayout = {
+      SW: SW, SH: SH, MR: MR, mode: mode, sizes: sizes, slots: slots,
+      bigX: bigX, bigY: bigY, bigScale: bigScale, bigTilt: bigTilt,
+      rolesClear: rolesClear,
+      group: frameRect
     };
   }
 
   function heroUpdate(p){
-    if (!heroCache) measureHero();
-    var SW = heroCache ? heroCache.SW : 0;
-    var SH = heroCache ? heroCache.SH : 0;
-    var scale = Math.min(1, SW / 980);
-    var sizes = heroCache ? heroCache.sizes : [];
-    var rolesW = heroCache ? heroCache.rolesW : 0;
-    var GAP = 16, SLOT = 9; /* the dashed slot outline extends 7px past the card */
+    if (!heroLayout) computeHeroLayout();
+    var L = heroLayout;
+    var rolesClear = !L || L.rolesClear;
 
-    /* Start, scattered and aligned (Scene 3 · "In one place") states.
-       Desktop: the aligned slots sit in the zone left of the role lines
-       (a row, or a 2-over-1 cluster; if neither fits, a centred row and
-       the cards fade out before the role lines appear). The start state
-       is a tidy centred row measured from the real card widths, so the
-       cards never begin overlapped.
-       Mobile: a vertical restack instead of scaled-down desktop
-       coordinates — the cards form a column under the scene line; the
-       scattered state only shifts them sideways within the column; and
-       the role lines take the stage only after the cards have faded out
-       (rolesClear = false). */
-    var align, startPos, scatPos, rolesClear = true;
-    var rowW = sizes[0][0] + sizes[1][0] + sizes[2][0] + GAP * 2;
-    if (fine){
-      var zoneW = SW - rolesW - 24;
-      var maxH = Math.max(sizes[0][1], sizes[1][1], sizes[2][1]);
-      if (rowW + SLOT * 2 <= zoneW){
-        var c0 = -SW / 2 + SLOT + sizes[0][0] / 2;
-        var c1 = c0 + sizes[0][0] / 2 + GAP + sizes[1][0] / 2;
-        var c2 = c1 + sizes[1][0] / 2 + GAP + sizes[2][0] / 2;
-        align = [[c0, 6, 0], [c1, -34, 0], [c2, 6, 0]];
-      } else if (Math.max(sizes[0][0] + GAP + sizes[1][0], sizes[2][0]) + SLOT * 2 <= zoneW
-                 && maxH * 2 + GAP + SLOT * 2 <= SH){
-        var lx = -SW / 2 + SLOT;
-        var dy = maxH / 2 + GAP / 2;
-        var shift = SH / 2 - SH * 0.58;
-        align = [[lx + sizes[0][0] / 2, -dy + shift, 0],
-                 [lx + sizes[0][0] + GAP + sizes[1][0] / 2, -dy + shift, 0],
-                 [lx + (sizes[0][0] + GAP + sizes[1][0]) / 2, dy + shift, 0]];
-      } else {
-        rolesClear = false;
-        var axf = Math.min(215 * scale, SW / 2 - 140);
-        align = [[-axf, 6, 0], [0, -34, 0], [axf, 6, 0]];
+    if (L){
+      var endFade = 1 - seg(p, 0.90, 0.985);
+      var preRoles = rolesClear ? 1 : 1 - seg(p, 0.71, 0.755);
+      var globalFade = endFade * preRoles;
+      var frameP = seg(p, FRAME_A, FRAME_B);
+
+      /* Per-card sequence state. local runs over the card's own band:
+         fade-in, a long reading hold at large size, then a short
+         eased travel to the slot, straightening as it settles. */
+      var states = [], present = [], i, j;
+      for (i = 0; i < 3; i++){
+        var local = (p - (SEQ_START + i * SEQ_BAND)) / SEQ_BAND;
+        var fade = seg(local, 0, 0.12);
+        var trav = seg(local, 0.66, 1);
+        trav = trav * trav * (3 - 2 * trav); /* smoothstep */
+        var slot = L.slots[i];
+        states.push({
+          o: fade,
+          cx: lerp(L.bigX, slot[0], trav),
+          cy: lerp(L.bigY, slot[1], trav),
+          s: lerp(L.bigScale[i], 1, trav) * (0.94 + 0.06 * fade),
+          r: lerp(L.bigTilt[i], 0, trav),
+          settle: trav,
+          live: local > 0 && local < 1
+        });
+        present.push(seg(local, 0.02, 0.12) * (1 - seg(local, 0.66, 0.88)));
       }
-      var k = Math.min(1, (SW - 24) / (rowW + SLOT * 2));
-      var ux0 = -rowW / 2 + sizes[0][0] / 2;
-      var ux1 = ux0 + sizes[0][0] / 2 + GAP + sizes[1][0] / 2;
-      var ux2 = ux1 + sizes[1][0] / 2 + GAP + sizes[2][0] / 2;
-      startPos = [[ux0 * k, 6, 0], [ux1 * k, -34, 0], [ux2 * k, 6, 0]];
-      scatPos = [[-330 * scale, -118, -7], [30 * scale, -178, 5], [320 * scale, 96, -4]];
-    } else {
-      var lineH = heroCache ? heroCache.lineH : 0;
-      var stackGap = 10;
-      var stackH = sizes[0][1] + sizes[1][1] + sizes[2][1] + stackGap * 2;
-      var stackTop = lineH + 10 + Math.max(0, (SH - lineH - 10 - stackH) * 0.3);
-      var centers = [], cyTop = stackTop;
-      for (var ci = 0; ci < 3; ci++){ centers.push(cyTop + sizes[ci][1] / 2); cyTop += sizes[ci][1] + stackGap; }
-      align = centers.map(function(c){ return [0, c - SH * 0.58, 0]; });
-      startPos = [[16, align[0][1], -2], [-12, align[1][1], 1.5], [10, align[2][1], -1]];
-      scatPos = [[30, align[0][1] - 2, -3.5], [-24, align[1][1] + 2, 3], [20, align[2][1] + 2, -2.5]];
-      rolesClear = false;
-    }
-
-    /* Fragments: appear, drift apart (Scattered), then converge into the
-       aligned slots (In one place). */
-    var fIn = seg(p, 0.17, 0.26);
-    var fOut = 1 - seg(p, 0.90, 0.985);
-    if (!rolesClear) fOut *= 1 - (fine ? seg(p, 0.63, 0.68) : seg(p, 0.56, 0.625));
-    var scat = seg(p, 0.19, 0.36);
-    var conv = fine ? seg(p, 0.44, 0.62) : seg(p, 0.30, 0.55);
-    var pos = [];
-    frags.forEach(function(f, i){
-      var a = startPos[i], b = scatPos[i], c = align[i];
-      pos.push({
-        x: lerp(lerp(a[0], b[0], scat), c[0], conv),
-        y: lerp(lerp(a[1], b[1], scat), c[1], conv),
-        r: lerp(lerp(a[2], b[2], scat), c[2], conv)
-      });
-    });
-
-    /* Separation pass: at no scroll position may two cards overlap.
-       Overlapping cards are pushed apart (bounding boxes, dashed slot
-       included), then every card is clamped fully inside the stage. */
-    var abs = pos.map(function(q, i){
-      var rad = Math.abs(q.r) * Math.PI / 180, sn = Math.sin(rad), cs = Math.cos(rad);
-      return { cx: SW / 2 + q.x, cy: SH * 0.58 + q.y,
-               hw: (sizes[i][0] * cs + sizes[i][1] * sn) / 2 + SLOT,
-               hh: (sizes[i][0] * sn + sizes[i][1] * cs) / 2 + SLOT };
-    });
-    for (var it = 0; it < 4; it++){
-      for (var i2 = 0; i2 < 3; i2++){
-        for (var j2 = i2 + 1; j2 < 3; j2++){
-          var A = abs[i2], B = abs[j2];
-          var ddx = B.cx - A.cx, ddy = B.cy - A.cy;
-          var ox = (A.hw + B.hw) - Math.abs(ddx);
-          var oy = (A.hh + B.hh) - Math.abs(ddy);
-          if (ox > 0 && oy > 0){
-            if (ox <= oy){ var px = ox / 2 * (ddx < 0 ? -1 : 1); A.cx -= px; B.cx += px; }
-            else { var py = oy / 2 * (ddy < 0 ? -1 : 1); A.cy -= py; B.cy += py; }
-          }
+      frags.forEach(function(f, i){
+        var st = states[i];
+        /* While a later card is being presented large, the cards
+           already settled recede — the presenting card owns the
+           stage; they return to full strength as it travels home. */
+        var dim = 0;
+        if (st.settle >= 1){
+          for (j = i + 1; j < 3; j++) dim = Math.max(dim, present[j]);
         }
-      }
-    }
-    abs.forEach(function(A){
-      A.cx = Math.max(A.hw, Math.min(Math.max(A.hw, SW - A.hw), A.cx));
-      A.cy = Math.max(A.hh, Math.min(Math.max(A.hh, SH - A.hh), A.cy));
-    });
+        f.style.opacity = (st.o * globalFade * (1 - 0.5 * dim)).toFixed(3);
+        f.style.zIndex = st.live ? 6 : (st.settle >= 1 ? 3 : 2);
+        f.style.transform = "translate(" + (st.cx - L.sizes[i][0] / 2).toFixed(1) + "px, " + (st.cy - L.sizes[i][1] / 2).toFixed(1) + "px) rotate(" + st.r.toFixed(2) + "deg) scale(" + st.s.toFixed(3) + ")";
+        var slotEl = f.querySelector(".f-slot");
+        if (slotEl) slotEl.style.borderColor = "rgba(198,161,74," + (st.settle * 0.85).toFixed(3) + ")";
+      });
 
-    frags.forEach(function(f, i){
-      f.style.opacity = (fIn * fOut).toFixed(3);
-      f.style.transform = "translate(calc(-50% + " + (abs[i].cx - SW / 2).toFixed(1) + "px), calc(-50% + " + (abs[i].cy - SH * 0.58).toFixed(1) + "px)) rotate(" + pos[i].r.toFixed(2) + "deg)";
-      var slot = f.querySelector(".f-slot");
-      if (slot) slot.style.borderColor = "rgba(198,161,74," + (conv * 0.85).toFixed(3) + ")";
-    });
+      /* Completion beat: the common frame draws open around the
+         settled set and the grid strengthens, in the stage and in
+         the frame alike. */
+      if (fragFrame){
+        var g = L.group;
+        var fTop = Math.max(2, g.y);
+        fragFrame.style.left = Math.max(2, g.x) + "px";
+        fragFrame.style.top = fTop + "px";
+        fragFrame.style.width = Math.min(L.SW - 4, g.w) + "px";
+        fragFrame.style.height = Math.min(g.h, L.SH - 2 - fTop) + "px";
+        fragFrame.style.opacity = (frameP * globalFade).toFixed(3);
+        var clip = ((1 - frameP) * 50).toFixed(1);
+        fragFrame.style.clipPath = "inset(0 " + clip + "% 0 " + clip + "%)";
+        fragFrame.style.transform = "scale(" + (0.97 + 0.03 * frameP).toFixed(3) + ")";
+      }
+      if (gridEl) gridEl.style.setProperty("--grid-a", (0.08 + 0.07 * frameP * globalFade).toFixed(3));
+    }
 
     /* Headline settles back and makes room as scenes progress (wrapper only) */
     if (typeWrap){
-      var lift = seg(p, 0.15, 0.35);
+      var lift = seg(p, 0.114, 0.266);
       typeWrap.style.transform = "translateY(" + lerp(0, -12, lift).toFixed(1) + "px) scale(" + lerp(1, 0.97, lift).toFixed(3) + ")";
       typeWrap.style.transformOrigin = "left top";
     }
 
-    /* Roles appear one by one and are held (Scene 4). Convergence has
-       already finished by now (0.62 / 0.55); where the stage offered no
-       clear zone, the roles start only after the cards have faded out,
+    /* Roles appear one by one and are held (Scene 4). Where the settled
+       group clears the role-lines zone, the roles enter alongside it;
+       where it does not, the cards and frame have already faded out,
        so a card never sits on a role line at any scroll position. */
     roles.forEach(function(li, i){
       var t;
       if (!rolesClear){
-        t = fine ? seg(p, 0.70 + i * 0.04, 0.76 + i * 0.04) : seg(p, 0.65, 0.77);
+        t = fine ? seg(p, 0.76 + i * 0.03, 0.806 + i * 0.03) : seg(p, 0.76, 0.854);
       } else {
-        t = fine ? seg(p, 0.65 + i * 0.05, 0.71 + i * 0.05) : seg(p, 0.60, 0.72);
+        t = fine ? seg(p, 0.72 + i * 0.038, 0.766 + i * 0.038) : seg(p, 0.72, 0.814);
       }
       var fade = 1 - seg(p, 0.90, 0.985);
       li.style.opacity = (t * fade).toFixed(3);
@@ -1421,7 +1618,7 @@
     }
 
     /* Scene caption + progress */
-    var scene = p < 0.17 ? 0 : (p < 0.43 ? 1 : (p < 0.63 ? 2 : (p < 0.89 ? 3 : 4)));
+    var scene = p < 0.13 ? 0 : (p < 0.327 ? 1 : (p < 0.71 ? 2 : (p < 0.88 ? 3 : 4)));
     if (scene !== lastScene){
       lastScene = scene;
       if (sceneLine) sceneLine.textContent = sceneLines[scene];
@@ -1476,7 +1673,7 @@
      bar show/hide) first re-derives the layout mode and the cached
      hero measurements, then updates. */
   if (document.fonts && document.fonts.ready){
-    document.fonts.ready.then(function(){ measureHero(); update(); });
+    document.fonts.ready.then(function(){ computeHeroLayout(); update(); });
   }
   var lastY = -1, lastW = 0, lastH = 0;
   function frame(){
@@ -1486,7 +1683,7 @@
       lastW = w; lastH = h; lastY = y;
       fine = window.matchMedia("(min-width: 900px)").matches;
       tlPinned = window.matchMedia(TL_PIN_MQ).matches;
-      measureHero();
+      computeHeroLayout();
       update();
     } else if (y !== lastY){
       lastY = y;
