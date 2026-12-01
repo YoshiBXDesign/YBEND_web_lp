@@ -159,15 +159,19 @@
   }
   @keyframes planeSweep{from{transform:translateX(26%);}to{transform:translateX(0);}}
   @media (max-width:899px){ .hero-plane-wrap{width:100%;opacity:.55;} }
-  /* Boundary marks */
-  .corner{position:absolute;width:22px;height:22px;pointer-events:none;z-index:3;}
+  /* Boundary marks. They hug the pin's own edges, clear of every text
+     element: the top pair sits in the strip between the header and the
+     kicker (their vertical strokes at x 10–12px never reach the wrap's
+     24px text edge), and the bottom pair sits below the progress row,
+     which ends 26px (14px on small screens) above the pin's bottom. */
+  .corner{position:absolute;width:18px;height:18px;pointer-events:none;z-index:3;}
   .corner::before,.corner::after{content:"";position:absolute;background:var(--karashi);}
   .corner::before{width:100%;height:2px;}
   .corner::after{width:2px;height:100%;}
-  .corner.tl{top:calc(var(--header-h) + 14px);left:18px;}
-  .corner.tr{top:calc(var(--header-h) + 14px);right:18px;transform:scaleX(-1);}
-  .corner.bl{bottom:16px;left:18px;transform:scaleY(-1);}
-  .corner.br{bottom:16px;right:18px;transform:scale(-1);}
+  .corner.tl{top:calc(var(--header-h) + 5px);left:10px;}
+  .corner.tr{top:calc(var(--header-h) + 5px);right:10px;transform:scaleX(-1);}
+  .corner.bl{bottom:8px;left:10px;transform:scaleY(-1);}
+  .corner.br{bottom:8px;right:10px;transform:scale(-1);}
   /* Brand seal: the Symbol Mark in Washi, the final element to arrive in the
      opening motion. It rests in the indigo plane beside the headline —
      outside the commercial zone, clear of headline, service line and CTA.
@@ -209,12 +213,14 @@
      script computes the protected scene-copy zone at the top of the stage
      and places every SETTLED slot inside the remaining motion stage, so
      a settled card never reaches the headline, the scene copy, or the
-     commercial zone below. The large presentation is the one exception:
-     it is sized from the viewport (about 70% of its width, at most 70%
-     of its height) and centred in the stage area, so at peak a card may
-     momentarily cover part of the headline or scene copy — that is the
-     intent of the big presentation — before it shrinks back into its
-     slot. The commercial zone itself is never animated. */
+     commercial zone below. The large presentation is deliberately NOT
+     confined to the motion stage (owner's direction): the presenting
+     card rises to the frontmost layer of the pin, grows to about 70%
+     of the viewport width at the stage centre — briefly over the
+     headline or the scene copy if its size reaches them — then shrinks
+     as it travels to its slot. Only the presenting card ever leaves
+     the motion stage, and only while it stands to be read. The
+     commercial zone itself is never animated. */
   .frag-set{position:absolute;inset:0;z-index:2;}
   /* Completion beat: the common boundary that draws around the settled
      set, with the grid strengthened inside it. Positioned by the script
@@ -230,10 +236,30 @@
   .frag{
     position:absolute;left:50%;top:58%;z-index:2;
     background:var(--washi);color:var(--sumi);border-radius:6px;
+    border:1px solid rgba(27,37,64,.14);
     padding:14px 18px;width:264px;max-width:94%;
     transform-origin:center center;
     box-shadow:0 18px 38px rgba(4,7,18,.4);will-change:transform,opacity;
+    transition:box-shadow .45s ease,border-color .45s ease;
   }
+  /* Presentation treatment: while a card stands large to be read, it is
+     dressed as the important thing it is — a Shu-to-Karashi accent bar
+     across its top edge, a Karashi keyline, and a deeper shadow that
+     lifts it clear of the settled cards behind it. Every part of the
+     treatment is paint-only (border, shadow, an absolutely-positioned
+     bar), so the card's measured size never changes mid-sequence. */
+  .frag::before{
+    content:"";position:absolute;top:-1px;left:-1px;right:-1px;height:5px;
+    border-radius:6px 6px 0 0;opacity:0;transition:opacity .45s ease;
+    background:linear-gradient(90deg,var(--shu),var(--karashi));
+    pointer-events:none;
+  }
+  .frag.is-live{
+    border-color:rgba(198,161,74,.95);
+    box-shadow:0 34px 70px rgba(4,7,18,.55),0 0 0 1px rgba(198,161,74,.35);
+  }
+  .frag.is-live::before{opacity:1;}
+  .frag.is-live .f-sub{color:#43484E;}
   .frag .f-tag{font-size:11px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--shu);display:block;margin-bottom:3px;}
   .frag .f-name{font-family:var(--serif);font-size:18px;line-height:1.2;display:block;}
   .frag .f-sub{font-size:14px;line-height:1.45;color:#5F646B;display:block;margin-top:2px;}
@@ -281,6 +307,23 @@
     .hero-note{display:none;}
     .hero-kicker{margin-bottom:8px;}
     .frag .f-sub{display:none;}
+  }
+  @media (min-width:900px) and (max-height:820px){
+    /* Short landscape viewports (a tablet on its side is ~744px tall):
+       the pin is exactly one viewport tall and clips at its bottom
+       edge, so the fixed layers around the flexible stage give up
+       their slack first — tighter pin padding, a tighter commercial
+       zone, and the two elements that are repeated or decorative
+       (the hero note, whose sentence also sits under the Apply form,
+       and the progress dots) step aside. Nothing is left to be cut
+       off mid-line at the bottom of the pin. */
+    .hero-pin{padding-top:calc(var(--header-h) + 10px);padding-bottom:14px;}
+    .hero-kicker{margin-bottom:8px;}
+    .hero-stage{min-height:0;margin-top:4px;}
+    .commercial{margin-top:12px;padding:14px 18px;}
+    .hero-ctas{margin-top:12px;}
+    .hero-note{display:none;}
+    .hero-progress{display:none;}
   }
   /* Commercial layer — static in every scene, never animated */
   .commercial{
@@ -1298,12 +1341,18 @@
      are all computed from the REMAINING motion stage (per orientation,
      from its actual dimensions — never from one desktop layout), and
      every settled slot is clamped inside it, rotation corners, dashed
-     outline and shadow included. The large presentation is sized from
-     the viewport instead (see computeHeroLayout), so it may pass over
-     the copy zone at peak by design.
+     outline and shadow included. The large presentation answers to a
+     different rule (owner's direction, overriding the earlier stage
+     confinement): it is centred on the stage as a whole and scaled to
+     about 70% of the viewport width with no stage cap, and while a
+     card presents, the stage itself is raised above the commercial
+     zone so the card is the frontmost element in the pin — it may
+     briefly cover the headline or the scene copy at peak, and that
+     is accepted; it shrinks back inside the motion stage as it
+     travels to its slot.
      Choreography (scroll-driven, so reverse scrolling reverses it
      exactly): the "In one place" copy stands alone first; then each
-     card in turn appears LARGE at the motion-stage centre, slightly
+     card in turn appears LARGE at the stage centre, slightly
      tilted, holds to be read, then shrinks and travels to its slot,
      straightening to level as it settles. Only one card is ever in
      motion. When all three are settled, a common frame draws around
@@ -1313,6 +1362,7 @@
      frame forces a synchronous reflow each time and makes the scenes
      stutter on tablet hardware. */
   var fragFrame = document.getElementById("fragFrame");
+  var stageEl = document.querySelector(".hero-stage");
   var gridEl = document.querySelector(".hero-gridlines");
   var SEQ_START = 0.331, SEQ_BAND = 0.114;  /* per card: fade 12% · hold 54% · travel 34% — the band is ~2.5× the previous scroll distance (pin lengthened to match), so every phase takes ~2.5× the scroll it used to, hold still longest */
   var FRAME_A = 0.675, FRAME_B = 0.710;      /* completion beat, shifted later by the same stretch */
@@ -1362,15 +1412,33 @@
       var rowTarget = Math.min(MR.w >= 1024 ? 288 : 250, (MR.w - GAP * 2) / 3);
       var rowWide = (MR.w - GAP * 2) / 3;
       var rowCands = rowWide > rowTarget + 4 ? [rowTarget, rowWide] : [rowTarget];
-      for (var rc = 0; rc < rowCands.length && !mode; rc++){
+      var rowBest = null;
+      for (var rc = 0; rc < rowCands.length; rc++){
         var rw = rowCands[rc];
         if (rw < 220) continue;
         var szR = probeHero([rw, rw, rw]);
         var rH = Math.max(szR[0][1], szR[1][1], szR[2][1]);
+        rowBest = { w: rw, sz: szR, h: rH };
         if (rH <= MR.h - 4){
           mode = "row"; sizes = szR; groupW = rw * 3 + GAP * 2; groupH = rH;
           rel = [0, 1, 2].map(function(i){ return [rw / 2 + i * (rw + GAP), rH / 2]; });
+          break;
         }
+      }
+      if (!mode && rowBest){
+        /* Short wide stage (a tablet on its side inside an app webview
+           can leave the motion stage barely a card's height): no row
+           candidate is short enough, but on a wide stage the row is
+           still the right settled shape. The stack arrangements below
+           used to take over here, and the slot clamp then collapsed
+           all three cards onto the stage centre — no row, and the
+           peak cap (now removed) hid the failure. Take the widest
+           (shortest) row instead and let the slot clamp centre it
+           vertically: the horizontal spread survives, and at the
+           heights actually seen the row still sits inside the stage. */
+        mode = "row"; sizes = rowBest.sz; groupW = rowBest.w * 3 + GAP * 2; groupH = rowBest.h;
+        rel = [0, 1, 2].map(function(i){ return [rowBest.w / 2 + i * (rowBest.w + GAP), rowBest.h / 2]; });
+        probeHero([rowBest.w, rowBest.w, rowBest.w]);
       }
     }
     /* Arrangement 2 — vertical stack (tablet portrait, smartphone):
@@ -1431,10 +1499,13 @@
              gy < RR.y + RR.h + m && gy + groupH > RR.y - m;
     }
     function insideMR(gx, gy){
-      /* The dashed slot outlines extend 7px past the cards: the group
-         counts as inside only with its outlines inside too. */
-      return gx - 7 >= MR.x - 1 && gy - 7 >= MR.y - 1 &&
-             gx + groupW + 7 <= MR.x + MR.w + 1 && gy + groupH + 7 <= MR.y + MR.h + 1;
+      /* Fit is judged on the cards themselves; the dashed slot
+         outlines (7px past the cards) are enforced per slot by the
+         clamp below. Testing the outlines here as well made an
+         exact-fit row (group width == stage width) fail every
+         candidate and fall back to a clamped origin for no gain. */
+      return gx >= MR.x - 1 && gy >= MR.y - 1 &&
+             gx + groupW <= MR.x + MR.w + 1 && gy + groupH <= MR.y + MR.h + 1;
     }
     var cx0 = MR.x + (MR.w - groupW) / 2, cy0 = MR.y + (MR.h - groupH) / 2;
     var cands = [
@@ -1486,28 +1557,26 @@
     });
     var frameRect = { x: fMinX - 12, y: fMinY - 12, w: (fMaxX - fMinX) + 24, h: (fMaxY - fMinY) + 24 };
 
-    /* Large presentation: centre of the stage area, sized from the
-       VIEWPORT — peak width about 70% of the viewport width, peak
-       height no more than about 70% of the viewport height, with the
-       tilt included in both measurements. The presentation is
-       deliberately NOT confined to the motion stage: at peak a card
-       may momentarily cover part of the headline or scene copy (that
-       is the point of the big presentation, and it is what lets short
-       landscape stages present large and tilted too). Only the
-       settled slots are confined to the motion stage. The scale never
-       drops below 1: where a card's settled size already meets the
-       viewport target (portrait stack, phones), it presents at its
-       settled size rather than shrinking to present. */
-    var bigX = SW / 2, bigY = SH / 2;
-    var peakW = window.innerWidth * 0.7, peakH = window.innerHeight * 0.7;
+    /* Large presentation (owner's direction, overriding the earlier
+       confinement to the motion stage): the presenting card stands at
+       the centre of the STAGE as a whole and grows until it is about
+       70% of the viewport width — no cap from the motion stage's
+       room, which on a short landscape stage used to crush the scale
+       to 1 and the card never grew at all. At peak it may briefly
+       cover the headline or the scene copy; that is accepted, and
+       while it presents, heroUpdate raises the stage above the
+       commercial zone so the card is the frontmost element in the
+       pin. The scale still never drops below 1: where a card's
+       settled size already meets the viewport target (portrait
+       stack, phones), it presents at its settled size rather than
+       shrinking to present. It shrinks as it travels, and is back
+       to settled size before its centre nears the slot, so the
+       settled composition is exactly the protected one above. */
+    var bigX = SW / 2, bigY = SH * 0.46;
+    var peakW = window.innerWidth * 0.7;
     var bigScale = [], bigTilt = [];
     sizes.forEach(function(sz, i){
-      var rad = Math.abs(TILTS[i]) * Math.PI / 180;
-      var sn = Math.sin(rad), cs = Math.cos(rad);
-      var bw = sz[0] * cs + sz[1] * sn;
-      var bh = sz[0] * sn + sz[1] * cs;
-      var s = Math.min(peakW / bw, peakH / bh);
-      bigScale.push(Math.max(1, s));
+      bigScale.push(Math.max(1, peakW / sz[0]));
       bigTilt.push(TILTS[i]);
     });
 
@@ -1539,13 +1608,18 @@
         var fade = seg(local, 0, 0.12);
         var trav = seg(local, 0.66, 1);
         trav = trav * trav * (3 - 2 * trav); /* smoothstep */
+        /* Scale and tilt lead the travel: the card is back to its
+           settled size before its centre nears the slot, so its
+           bounds stay inside the motion stage for the whole path
+           instead of only at the two endpoints. */
+        var travS = Math.min(1, trav * 1.3);
         var slot = L.slots[i];
         states.push({
           o: fade,
           cx: lerp(L.bigX, slot[0], trav),
           cy: lerp(L.bigY, slot[1], trav),
-          s: lerp(L.bigScale[i], 1, trav) * (0.94 + 0.06 * fade),
-          r: lerp(L.bigTilt[i], 0, trav),
+          s: lerp(L.bigScale[i], 1, travS) * (0.94 + 0.06 * fade),
+          r: lerp(L.bigTilt[i], 0, travS),
           settle: trav,
           live: local > 0 && local < 1
         });
@@ -1561,11 +1635,30 @@
           for (j = i + 1; j < 3; j++) dim = Math.max(dim, present[j]);
         }
         f.style.opacity = (st.o * globalFade * (1 - 0.5 * dim)).toFixed(3);
-        f.style.zIndex = st.live ? 6 : (st.settle >= 1 ? 3 : 2);
+        /* Stacking order is explicit: the card currently presenting
+           rides above everything else on the stage; settled cards sit
+           below it in arrival order (a later arrival above the ones
+           already home); a card still waiting its turn sits lowest. */
+        f.style.zIndex = st.live ? 8 : (st.settle >= 1 ? 3 + i : 2);
+        /* The presenting card carries the dressed presentation
+           treatment (accent bar, keyline, deeper shadow) for exactly
+           the span it stands large to be read. */
+        f.classList.toggle("is-live", !!st.live);
         f.style.transform = "translate(" + (st.cx - L.sizes[i][0] / 2).toFixed(1) + "px, " + (st.cy - L.sizes[i][1] / 2).toFixed(1) + "px) rotate(" + st.r.toFixed(2) + "deg) scale(" + st.s.toFixed(3) + ")";
         var slotEl = f.querySelector(".f-slot");
         if (slotEl) slotEl.style.borderColor = "rgba(198,161,74," + (st.settle * 0.85).toFixed(3) + ")";
       });
+
+      /* Frontmost while presenting (owner's direction): the frag
+         z-indexes order the cards among themselves, but the stage is
+         a sibling of the commercial zone (z-index 4), which would
+         otherwise paint over a large card reaching down toward it.
+         While any card is live, the stage itself is raised above the
+         commercial zone, so the presenting card is the topmost
+         element in the pin; the moment none is live, the stage drops
+         back and the settled composition layers as before. */
+      var anyLive = states.some(function(st){ return st.live; });
+      if (stageEl) stageEl.style.zIndex = anyLive ? "6" : "";
 
       /* Completion beat: the common frame draws open around the
          settled set and the grid strengthens, in the stage and in
