@@ -197,6 +197,21 @@
     position:absolute;left:0;top:2px;max-width:30em;margin:0;
     font-family:var(--serif);font-size:clamp(19px,2.6vw,27px);line-height:1.35;color:#EDEEF2;
   }
+  /* Controlled line breaks — hero scene lines. Same approach as the
+     section headings (.br-line / .br-sub): phrase units are block
+     lines that never wrap in the wide regime; in the narrow regime
+     (≤899px, where the scene line's own font and box shrink) the
+     units split only at the marked sub-phrase boundaries, never
+     mid-phrase and never leaving a lone closing word. The script
+     swaps these lines as markup (see sceneLines), so the breaks
+     hold for every scene in both orientations. */
+  .sc-line{display:block;}
+  @media (min-width:900px){
+    .hero-scene-line .sc-line{white-space:nowrap;}
+  }
+  @media (max-width:899px){
+    .hero-scene-line .sc-sub{display:block;white-space:nowrap;}
+  }
   /* Reading sweep overlay: as the reader scrolls on past a scene
      change, the script sizes this box LARGER than the scene line's
      own box — padding on all four sides — and a faint light crosses
@@ -760,7 +775,7 @@
           <h1 class="hero-h1">Give your business a <em>home</em> of its own.</h1>
         </div>
         <div class="hero-stage">
-          <p class="hero-scene-line" id="heroSceneLine">Your own place on the web — a space that is yours, not a corner of someone else's platform.</p>
+          <p class="hero-scene-line" id="heroSceneLine"><span class="sc-line"><span class="sc-sub">Your own place on the web —</span> <span class="sc-sub">a space that is yours, not</span></span> <span class="sc-line"><span class="sc-sub">a corner of someone else's platform.</span></span></p>
           <div class="scene-sweep" id="sceneSweep" aria-hidden="true"><div class="scene-sweep-band"></div></div>
           <div class="frag-set" id="fragSet">
             <div class="frag-frame" id="fragFrame" aria-hidden="true"></div>
@@ -1362,12 +1377,17 @@
   var frags = document.querySelectorAll(".frag");
   var roles = document.querySelectorAll(".hero-roles li");
   var heroDots = document.querySelectorAll(".hero-progress .dot");
+  /* Scene copy carries controlled-break markup (.sc-line / .sc-sub,
+     see the CSS note): the script swaps it with innerHTML so every
+     line breaks only at its marked phrase boundaries, in both the
+     wide and narrow regimes. The plain text of each line is
+     unchanged. */
   var sceneLines = [
-    "Your own place on the web — a space that is yours, not a corner of someone else's platform.",
-    "Your business may already be online — a profile here, a listing there, messages somewhere else.",
-    "Bring the information your customers need into one place.",
-    "And a space that works for you, every day:",
-    "Now — see what your space can do."
+    "<span class=\"sc-line\"><span class=\"sc-sub\">Your own place on the web —</span> <span class=\"sc-sub\">a space that is yours, not</span></span> <span class=\"sc-line\"><span class=\"sc-sub\">a corner of someone else's platform.</span></span>",
+    "<span class=\"sc-line\"><span class=\"sc-sub\">Your business may already</span> <span class=\"sc-sub\">be online — a profile here,</span></span> <span class=\"sc-line\"><span class=\"sc-sub\">a listing there, messages</span> <span class=\"sc-sub\">somewhere else.</span></span>",
+    "<span class=\"sc-line\"><span class=\"sc-sub\">Bring the information</span> <span class=\"sc-sub\">your customers need</span></span> <span class=\"sc-line\"><span class=\"sc-sub\">into one place.</span></span>",
+    "<span class=\"sc-line\"><span class=\"sc-sub\">And a space that works</span> <span class=\"sc-sub\">for you, every day:</span></span>",
+    "<span class=\"sc-line\">Now — see what your space can do.</span>"
   ];
   var sceneNames = ["Your own place", "Scattered", "In one place", "What it does", "What it can do"];
   var lastScene = -1;
@@ -1494,13 +1514,13 @@
        "What it does" (index 3). The earlier lines are gone before the
        first card arrives, so reserving for them would only starve the
        motion stage on short landscape stages. */
-    var keepText = sceneLine.textContent;
+    var keepHTML = sceneLine.innerHTML;
     var lineMax = 0;
     [2, 3].forEach(function(idx){
-      sceneLine.textContent = sceneLines[idx];
+      sceneLine.innerHTML = sceneLines[idx];
       lineMax = Math.max(lineMax, sceneLine.offsetHeight);
     });
-    sceneLine.textContent = keepText;
+    sceneLine.innerHTML = keepHTML;
     var lineZoneH = lineMax + 14;
     var rolesEl = document.getElementById("heroRoles");
     var rolesW = rolesEl ? rolesEl.offsetWidth : 0;
@@ -1893,7 +1913,7 @@
     var lineScene = bandK > 0 ? (tEff < TRANS_SWAP ? bandK - 1 : bandK) : scene;
     if (lineScene !== lastLineScene){
       lastLineScene = lineScene;
-      if (sceneLine) sceneLine.textContent = sceneLines[lineScene];
+      if (sceneLine) sceneLine.innerHTML = sceneLines[lineScene];
     }
     if (scene !== lastScene){
       lastScene = scene;
