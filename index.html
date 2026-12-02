@@ -102,8 +102,8 @@
   }
 
   /* ---------- Hero: OWN YOUR SPACE ---------- */
-  .hero-scene{background:var(--ai-deep);color:var(--washi);position:relative;height:600vh;}
-  @media (max-width:899px){ .hero-scene{height:390vh;} }
+  .hero-scene{background:var(--ai-deep);color:var(--washi);position:relative;height:685vh;}
+  @media (max-width:899px){ .hero-scene{height:439.3vh;} }
   .hero-pin{
     position:sticky;top:0;height:100svh;min-height:0;overflow:hidden;
     display:flex;flex-direction:column;
@@ -210,14 +210,46 @@
     position:absolute;left:0;top:2px;max-width:30em;margin:0;
     font-family:var(--serif);font-size:clamp(19px,2.6vw,27px);line-height:1.35;color:#EDEEF2;
   }
-  /* Reading sweep overlay: while a scene change settles, the script
-     matches this box to the scene line's own box and a faint light
-     crosses the new copy once, from its reading start. Invisible at
-     rest; purely decorative. */
-  .scene-sweep{position:absolute;z-index:1;overflow:hidden;pointer-events:none;opacity:0;}
+  /* Reading sweep overlay: as the reader scrolls on past a scene
+     change, the script sizes this box LARGER than the scene line's
+     own box — padding on all four sides — and a faint light crosses
+     the new copy once, from its reading start. The mask feathers
+     all four edges of the enlarged box, and each feather completes
+     inside the padding, before the copy itself: the light therefore
+     dissolves in the space around the copy and is never clipped by
+     a straight box edge at the copy's boundary (matched exactly to
+     the line's box, the overlay's own edges showed as a faint
+     rectangle around the text). Invisible outside the crossing;
+     purely decorative. */
+  .scene-sweep{
+    position:absolute;z-index:1;overflow:hidden;pointer-events:none;opacity:0;
+    -webkit-mask-image:
+      linear-gradient(to bottom, rgba(0,0,0,0) 0%, #000 26%, #000 74%, rgba(0,0,0,0) 100%),
+      linear-gradient(to right, rgba(0,0,0,0) 0%, #000 9%, #000 91%, rgba(0,0,0,0) 100%);
+    -webkit-mask-composite:source-in;
+    mask-image:
+      linear-gradient(to bottom, rgba(0,0,0,0) 0%, #000 26%, #000 74%, rgba(0,0,0,0) 100%),
+      linear-gradient(to right, rgba(0,0,0,0) 0%, #000 9%, #000 91%, rgba(0,0,0,0) 100%);
+    mask-composite:intersect;
+  }
   .scene-sweep-band{
-    position:absolute;top:-15%;bottom:-15%;left:0;width:55%;will-change:transform;
-    background:linear-gradient(100deg, rgba(247,247,245,0) 0%, rgba(247,247,245,.13) 50%, rgba(247,247,245,0) 100%);
+    position:absolute;top:-15%;bottom:-15%;left:0;width:80%;will-change:transform;
+    /* Horizontal feather: a wide band whose light rises and falls in
+       gradual steps around the same bright core (peak .095 at the
+       centre), so the leading and trailing edges dissolve rather
+       than ending as the sides of a rectangle. */
+    background:linear-gradient(100deg,
+      rgba(247,247,245,0) 0%,
+      rgba(247,247,245,.014) 14%,
+      rgba(247,247,245,.038) 27%,
+      rgba(247,247,245,.066) 38%,
+      rgba(247,247,245,.086) 46%,
+      rgba(247,247,245,.095) 50%,
+      rgba(247,247,245,.086) 54%,
+      rgba(247,247,245,.066) 62%,
+      rgba(247,247,245,.038) 73%,
+      rgba(247,247,245,.014) 86%,
+      rgba(247,247,245,0) 100%);
   }
   /* Fragment cards + their motion stage. The set fills the stage; the
      script computes the protected scene-copy zone at the top of the stage
@@ -1349,24 +1381,59 @@
      short sequence, scrubbed by scroll progress over a band of
      TRANS_BAND of progress centred on the threshold (so reverse
      scrolling plays it backwards, exactly). Inside the band, local
-     t allocates: breath t 0.00–0.32 (the grid and the indigo plane
-     shift a few px and settle back), swap t 0.32–0.52 (the outgoing
+     t allocates: breath t 0.00–0.12 (the grid and the indigo plane
+     shift a few px and settle back), swap t 0.12–0.20 (the outgoing
      line fades, the text flips at TRANS_SWAP, the incoming line
-     fades in rising 3px), sweep t 0.52–0.92 (a faint light crosses
-     the new copy once from its reading start), rest t 0.92–1.00.
-     Outside the band the state is exactly the settled one — stage at
-     rest, copy fully opaque — so a fast scroll lands immediately on
-     the latest scene, and the cards are never delayed: the sequence
-     reads only p, it never gates anything else. When a scroll comes
-     to rest INSIDE a band, the settle pass in the frame loop eases
-     the band's local t to the nearest settled end (back to the
+     fades in rising 3px); the rest of the band is quiet.
+     The reading sweep is NOT part of the band. Each transition's
+     light starts the moment its incoming line is fully in (band
+     t 0.20) and crosses over its own zone, scrubbed by raw
+     progress alone. The zone's END is set per transition
+     (SWEEP_END): a crossing must complete inside the lifetime of
+     the line it belongs to — by the moment the NEXT transition
+     flips its text (threshold − 0.034, the flip point), or, for
+     the final line, by the end of its exit fade at p 0.97. A
+     single fixed span broke that sync in both directions: the
+     first and third crossings were still mid-flight when their
+     line was flipped out (the old light briefly sat on the new
+     line, then vanished and restarted), and the final line's
+     light peaked at p 0.98 — after that line had already faded
+     out completely at 0.97, so its crossing was never actually
+     seen on the copy. The spans that fall out of the per-line
+     windows (≈0.12–0.38 of progress) are still wide — the second
+     line's is wider than the fixed span was — so the light stays
+     slow; it simply finishes on the line it started on. That
+     separation is load-bearing: when a scroll comes to rest
+     INSIDE a band, the settle pass in the frame loop eases the
+     band's local t to the nearest settled end (back to the
      outgoing scene before the swap point, forward to the incoming
-     scene after it) — the copy always comes to rest complete and
-     fully readable, the stage at rest, never half-swapped. Under
-     reduced motion this whole script has already returned, so there
-     is no breath and no sweep; the copy simply stands as set. */
+     scene after it), and while the sweep read that same t, every
+     pause dragged the light across inside the settle's 260ms —
+     the crossing raced no matter how wide its zone was made. Now
+     the settle pass settles only the breath and the swap; the
+     light moves only while the reader scrolls, and holds its
+     place when they stop. The copy always comes to rest complete
+     and fully readable, the stage at rest, never half-swapped.
+     Outside the bands the state is exactly the settled one —
+     stage at rest, copy fully opaque — so a fast scroll lands
+     immediately on the latest scene, and the cards are never
+     delayed: the sequence reads only p, it never gates anything
+     else. Under reduced motion this whole script has already
+     returned, so there is no breath and no sweep; the copy
+     simply stands as set. */
   var TRANS_TH = [0.13, 0.327, 0.71, 0.88];
-  var TRANS_BAND = 0.036, TRANS_SWAP = 0.42;
+  var TRANS_BAND = 0.10, TRANS_SWAP = 0.16;
+  /* Per-transition sweep ends (see the design note): the next
+     transition's flip point — its threshold minus the distance
+     from threshold to flip (TRANS_BAND/2 − TRANS_SWAP×TRANS_BAND
+     = 0.034) — and, for the final line, the end of its exit fade
+     (the lineFade seg(p, 0.90, 0.97) in heroUpdate). */
+  var SWEEP_END = [
+    TRANS_TH[1] - 0.034,
+    TRANS_TH[2] - 0.034,
+    TRANS_TH[3] - 0.034,
+    0.97
+  ];
   var heroBand = { k: -1, t: 0 };  /* active band + its raw local t, read by the settle pass */
   var bandOffset = 0;              /* settle-pass offset added to the active band's t */
   var lastLineScene = 0;
@@ -1645,13 +1712,25 @@
     var tEff = bandK > 0 ? Math.max(0, Math.min(1, bandT + bandOffset)) : 0;
     /* Breath: a half-sine over the first phase — out and back to
        rest before the copy moves. */
-    var breath = bandK > 0 && tEff < 0.32 ? Math.sin(Math.PI * tEff / 0.32) : 0;
+    var breath = bandK > 0 && tEff < 0.12 ? Math.sin(Math.PI * tEff / 0.12) : 0;
     var swapOp = 1, lineShift = 0, ph = 0;
     if (bandK > 0){
-      if (tEff >= 0.32 && tEff < TRANS_SWAP){ ph = seg(tEff, 0.32, TRANS_SWAP); swapOp = 1 - ph; lineShift = -3 * ph; }
-      else if (tEff >= TRANS_SWAP && tEff < 0.52){ ph = seg(tEff, TRANS_SWAP, 0.52); swapOp = ph; lineShift = 3 * (1 - ph); }
+      if (tEff >= 0.12 && tEff < TRANS_SWAP){ ph = seg(tEff, 0.12, TRANS_SWAP); swapOp = 1 - ph; lineShift = -3 * ph; }
+      else if (tEff >= TRANS_SWAP && tEff < 0.20){ ph = seg(tEff, TRANS_SWAP, 0.20); swapOp = ph; lineShift = 3 * (1 - ph); }
     }
-    var sweepU = bandK > 0 ? seg(tEff, 0.52, 0.92) : 0;
+    /* Reading sweep progress — read off raw p, never off the
+       band's t (see the design note at TRANS_TH): the light runs
+       on its own zone per transition, starting the moment the
+       incoming line is fully in and ending at that line's own
+       end of life (SWEEP_END), so the settle pass can never drag
+       it, it advances only while the reader scrolls, and it never
+       outlives the copy it crosses. The active sweep belongs to
+       the latest transition whose line is fully in. */
+    var sweepK = 0, sweepU = 0, swi2;
+    for (swi2 = 0; swi2 < TRANS_TH.length; swi2++){
+      if (p >= TRANS_TH[swi2] - 0.03) sweepK = swi2 + 1;
+    }
+    if (sweepK > 0) sweepU = seg(p, TRANS_TH[sweepK - 1] - 0.03, SWEEP_END[sweepK - 1]);
 
     if (L){
       var endFade = 1 - seg(p, 0.90, 0.985);
@@ -1779,17 +1858,29 @@
       sceneLine.style.opacity = (lineFade * swapOp).toFixed(3);
       sceneLine.style.transform = lineShift ? "translateY(" + lineShift.toFixed(1) + "px)" : "";
     }
-    /* Reading sweep: the overlay is matched to the line's own box
-       for exactly the frames the light is crossing; at rest it is
-       fully transparent and costs nothing. */
+    /* Reading sweep: for exactly the frames the light is crossing,
+       the overlay is placed over the line's box ENLARGED by padding
+       on all four sides (see the .scene-sweep CSS note: the mask
+       feathers complete inside that padding, so no straight edge
+       ever frames the copy); outside the crossing it is fully
+       transparent and costs nothing. The band keeps the exact
+       geometry it had relative to the line's own box — same width,
+       same travel in px — it is only offset by the padding, so the
+       crossing over the copy itself is unchanged. Its opacity also
+       follows the copy's own swap fade, so the light leaves with
+       the line it was crossing. */
     if (sweepEl && sweepBandEl && sceneLine){
-      if (bandK > 0 && sweepU > 0 && sweepU < 1){
-        sweepEl.style.left = sceneLine.offsetLeft + "px";
-        sweepEl.style.top = sceneLine.offsetTop + "px";
-        sweepEl.style.width = sceneLine.offsetWidth + "px";
-        sweepEl.style.height = sceneLine.offsetHeight + "px";
-        sweepEl.style.opacity = (Math.sin(Math.PI * sweepU) * lineFade).toFixed(3);
-        sweepBandEl.style.transform = "translateX(" + lerp(-115, 205, sweepU).toFixed(1) + "%)";
+      if (sweepU > 0 && sweepU < 1){
+        var lw = sceneLine.offsetWidth, lh = sceneLine.offsetHeight;
+        var padX = Math.max(64, Math.round(lw * 0.14)), padY = 30;
+        sweepEl.style.left = (sceneLine.offsetLeft - padX) + "px";
+        sweepEl.style.top = (sceneLine.offsetTop - padY) + "px";
+        sweepEl.style.width = (lw + padX * 2) + "px";
+        sweepEl.style.height = (lh + padY * 2) + "px";
+        sweepEl.style.opacity = (Math.sin(Math.PI * sweepU) * lineFade * swapOp).toFixed(3);
+        var bw = lw * 0.8;
+        sweepBandEl.style.width = bw.toFixed(1) + "px";
+        sweepBandEl.style.transform = "translateX(" + (padX + lerp(-1.15 * bw, 2.05 * bw, sweepU)).toFixed(1) + "px)";
       } else {
         sweepEl.style.opacity = "0";
       }
@@ -1817,10 +1908,29 @@
      opacity/transform on every scroll frame, and a transition would make
      it chase each new value instead of tracking the scroll. */
 
+  /* Final-scene dwell stretch: the last scene copy ("And a space
+     that works for you, every day:", with the role lines) was
+     getting too little scroll to read, so its stretch of the
+     timeline now takes twice the scroll. Raw progress q is warped
+     before heroUpdate sees it: everything before the scene and the
+     scene-5 tail after it keep their original scroll distances
+     (the pin is lengthened by exactly the scene's old share —
+     travel ×1.17, hero height 600→685vh / 390→439.3vh), while the
+     timeline segment 0.71–0.88 advances at half speed, doubling
+     the dwell. Every internal timing (role-line entry, the exit
+     fades, the plane sweep) is expressed in warped progress, so
+     each keeps its position relative to the scene it belongs to. */
+  function heroWarp(q){
+    var s = q * 1.17;
+    if (s <= 0.71) return s;
+    if (s <= 1.05) return 0.71 + (s - 0.71) / 2;
+    return 0.88 + (s - 1.05);
+  }
+
   function update(){
 
     /* Hero scenes (pinned on desktop and mobile; mobile uses fewer, shorter steps) */
-    if (heroScene) heroUpdate(progressOf(heroScene));
+    if (heroScene) heroUpdate(heroWarp(progressOf(heroScene)));
 
     /* Pricing timeline. Pinned (desktop and portrait tablets):
        pinned-scene progress via progressOf(), identical in both.
