@@ -892,13 +892,14 @@
   .under-note{font-size:13.5px;margin-top:14px;text-align:center;}
   .form-card.primary .under-note{color:#565B61;}
   .form-card.secondary .under-note{color:#AEB5C9;}
-  .sent-note{display:none;margin-top:14px;font-size:14px;font-weight:600;text-align:center;}
-  .mock-note{margin:0 0 18px;font-size:13.5px;font-weight:600;padding:10px 12px;border-radius:6px;border:1px solid;}
-  .form-card.primary .mock-note{color:var(--shu);background:rgba(127,35,34,.06);}
-  .form-card.secondary .mock-note{color:var(--karashi);background:rgba(198,161,74,.08);}
+  .sent-note{display:none;margin:0 0 18px;font-size:14px;font-weight:600;text-align:center;padding:12px 14px;border-radius:6px;border:1px solid;}
   .sent-note.show{display:block;}
-  .form-card.primary .sent-note{color:var(--shu);}
-  .form-card.secondary .sent-note{color:var(--karashi);}
+  .sent-note.is-error{color:var(--shu);background:rgba(127,35,34,.06);border-color:rgba(127,35,34,.45);}
+  .form-card.secondary .sent-note.is-error{color:#F0B3AE;background:rgba(127,35,34,.28);border-color:rgba(240,179,174,.55);}
+  .sent-note.is-success{color:var(--ai-deep);background:rgba(38,51,85,.07);border-color:rgba(38,51,85,.4);}
+  .form-card.secondary .sent-note.is-success{color:var(--washi);background:rgba(198,161,74,.14);border-color:rgba(198,161,74,.65);}
+  .form-card.is-sent .field,.form-card.is-sent .f-row,.form-card.is-sent .f-sub,.form-card.is-sent button[type="submit"],.form-card.is-sent .under-note{display:none;}
+  .form-card .btn:disabled{opacity:.65;cursor:wait;}
 
   footer{padding:44px 0 54px;border-top:1px solid var(--line);}
   .foot-in{display:flex;flex-wrap:wrap;gap:18px 28px;align-items:center;justify-content:space-between;}
@@ -1373,7 +1374,7 @@
         <form class="form-card primary" id="applyForm" novalidate>
           <h3>Apply for a website</h3>
           <p class="f-sub">Tell me a little about your business. I'll be in touch to discuss your website and the next steps.</p>
-          <p class="mock-note" id="applySent">This is a design mockup — the form doesn't send anything yet.</p>
+          <p class="sent-note" id="applySent" role="status" aria-live="polite"></p>
           <div class="f-row">
             <div class="field"><label for="a-name">Your name</label><input id="a-name" name="name" type="text" autocomplete="name" /></div>
             <div class="field"><label for="a-biz">Business name</label><input id="a-biz" name="business" type="text" autocomplete="organization" /></div>
@@ -1389,7 +1390,7 @@
         <form class="form-card secondary" id="askForm" novalidate>
           <h3>Ask a question</h3>
           <p class="f-sub">Ask me about the service, pricing, or contract terms.</p>
-          <p class="mock-note" id="askSent">This is a design mockup — the form doesn't send anything yet.</p>
+          <p class="sent-note" id="askSent" role="status" aria-live="polite"></p>
           <div class="field"><label for="q-name">Your name</label><input id="q-name" name="name" type="text" autocomplete="name" /></div>
           <div class="field"><label for="q-contact">Email or phone</label><input id="q-contact" name="contact" type="text" autocomplete="email" /></div>
           <div class="field"><label for="q-msg">Your question</label><textarea id="q-msg" name="question"></textarea></div>
@@ -1417,6 +1418,7 @@
   </div>
 </footer>
 
+<script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
 <script>
 (function(){
   "use strict";
@@ -1430,15 +1432,60 @@
   var TL_PIN_MQ = "(min-width: 900px), (min-width: 641px) and (max-width: 899px) and (min-height: 900px)";
   var tlPinned = window.matchMedia(TL_PIN_MQ).matches;
 
-  /* Mockup forms: visual only, send nothing. */
-  [["applyForm","applySent"],["askForm","askSent"]].forEach(function(pair){
-    var f = document.getElementById(pair[0]);
-    if(!f) return;
-    f.addEventListener("submit", function(e){
+  /* Forms: sent for real via EmailJS. */
+  var EMAILJS_SERVICE_ID = "service_i9b9m2q";
+  var EMAILJS_ERROR_TEXT = "Something went wrong and your message wasn't sent. Please check the fields and try again.";
+  if (typeof emailjs !== "undefined" && emailjs && typeof emailjs.init === "function"){
+    try { emailjs.init({ publicKey: "UpqvfMOtw3Z_tUAzW" }); } catch (initErr) { /* sending falls back to the error state below */ }
+  }
+  function wireEmailForm(formId, noteId, templateId, requiredNames, successText){
+    var form = document.getElementById(formId);
+    var note = document.getElementById(noteId);
+    if (!form || !note) return;
+    var button = form.querySelector('button[type="submit"]');
+    var originalLabel = button ? button.textContent : "";
+    function showError(){
+      note.textContent = EMAILJS_ERROR_TEXT;
+      note.classList.remove("is-success");
+      note.classList.add("show", "is-error");
+      if (button){ button.disabled = false; button.textContent = originalLabel; }
+    }
+    function showSuccess(){
+      form.classList.add("is-sent");
+      note.textContent = successText;
+      note.classList.remove("is-error");
+      note.classList.add("show", "is-success");
+    }
+    form.addEventListener("submit", function(e){
       e.preventDefault();
-      document.getElementById(pair[1]).classList.add("show");
+      var params = {};
+      var missing = false;
+      var fields = form.querySelectorAll("[name]");
+      fields.forEach(function(field){
+        var value = (field.value || "").trim();
+        params[field.name] = value;
+        if (requiredNames.indexOf(field.name) !== -1 && !value) missing = true;
+      });
+      if (missing){ showError(); return; }
+      if (typeof emailjs === "undefined" || !emailjs || typeof emailjs.send !== "function"){ showError(); return; }
+      note.textContent = "";
+      note.classList.remove("show", "is-error", "is-success");
+      if (button){ button.disabled = true; button.textContent = "Sending…"; }
+      emailjs.send(EMAILJS_SERVICE_ID, templateId, params).then(function(){
+        showSuccess();
+      }, function(){
+        showError();
+      }).catch(function(){
+        showError();
+      });
     });
-  });
+  }
+  wireEmailForm("applyForm", "applySent", "template_afyjwxe",
+    ["name", "business", "contact", "type"],
+    "Thank you. Your application has been sent — I'll be in touch about the next steps.");
+  wireEmailForm("askForm", "askSent", "template_xrkdtvd",
+    ["name", "contact", "question"],
+    "Thank you. Your question has been sent — I'll reply using the contact you gave.");
 
   /* ---- Pricing timeline: clickable month cells ----
      Pinned scene (desktop and portrait tablets — see tlPinned):
