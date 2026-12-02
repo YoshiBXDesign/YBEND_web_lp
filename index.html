@@ -1516,6 +1516,10 @@
       frags[i].style.left = "0px";
       frags[i].style.top = "0px";
       frags[i].style.width = widths[i] + "px";
+      /* Natural height only: clear any height a previous layout
+         equalised (see the settled-row equalisation below), or the
+         probe would measure that instead of the card's own height. */
+      frags[i].style.height = "";
       out.push([frags[i].offsetWidth, frags[i].offsetHeight]);
     }
     return out;
@@ -1641,6 +1645,30 @@
       }
     }
 
+    /* Settled-row height equalisation: in the row arrangement (and
+       in the top row of 2 + 1) the slots share one centre-line, so
+       cards left at their natural heights stand with staggered top
+       and bottom edges — at the settled widths the three sub-lines
+       wrap to different line counts (the Messages card's question
+       is the shortest), which left its top edge sitting visibly
+       lower than its neighbours' in both orientations. Equalising
+       each row's heights to its tallest card — the group height
+       the slot math already assumes — makes every edge in the row
+       flush. Stack cards keep their natural heights: each is its
+       own row, stacked at a fixed gap, so nothing can stagger. */
+    if (mode === "row"){
+      for (var eh = 0; eh < 3; eh++){
+        sizes[eh] = [sizes[eh][0], groupH];
+        frags[eh].style.height = groupH + "px";
+      }
+    } else if (mode === "2plus1"){
+      var tEq = Math.max(sizes[0][1], sizes[1][1]);
+      for (var eh2 = 0; eh2 < 2; eh2++){
+        sizes[eh2] = [sizes[eh2][0], tEq];
+        frags[eh2].style.height = tEq + "px";
+      }
+    }
+
     /* Settled-group placement: the group must sit wholly inside the
        motion stage. For Scene 4 it should also clear the role-lines
        rect (top-right on wide stages, bottom-right on narrow ones);
@@ -1691,18 +1719,40 @@
                 Math.max(MR.y + 7, Math.min(cy0, MR.y + MR.h - groupH - 7))];
     }
     var slots = rel.map(function(r){ return [origin[0] + r[0], origin[1] + r[1]]; });
-    /* Final guarantee, whatever the solver chose: every settled slot is
-       clamped so the card and its dashed outline stay inside the
-       motion stage. A no-op when an arrangement fitted cleanly; on a
-       stage too short for any arrangement the cards compress toward
-       the centre (and may touch each other) rather than ever reach a
-       protected zone. */
-    slots = slots.map(function(s, i){
-      var hw = sizes[i][0] / 2 + 7, hh = sizes[i][1] / 2 + 7;
-      var cx = MR.w >= hw * 2 ? Math.max(MR.x + hw, Math.min(MR.x + MR.w - hw, s[0])) : MR.x + MR.w / 2;
-      var cy = MR.h >= hh * 2 ? Math.max(MR.y + hh, Math.min(MR.y + MR.h - hh, s[1])) : MR.y + MR.h / 2;
-      return [cx, cy];
+    /* Final guarantee, whatever the solver chose: the settled group,
+       dashed outlines included, stays inside the motion stage. The
+       correction is ONE translation applied to the whole group —
+       never a per-card clamp. Clamping each slot independently (the
+       previous behaviour) distorted the arrangement it was meant to
+       protect whenever the fit was not exact: on a short wide stage
+       the outer cards were pinned to the stage edges while the
+       middle card kept its solver position, so the two gaps came
+       out unequal and the middle card sat off-centre; in a stack
+       that ran tall, each card clamped by a different amount and
+       the vertical gaps came out uneven. A single shift preserves
+       the pitch, the gaps and the shared edges exactly; only when
+       the group is larger than the stage on an axis is it centred
+       on that axis, so any overflow is at least symmetric. */
+    var bMinX = Infinity, bMinY = Infinity, bMaxX = -Infinity, bMaxY = -Infinity;
+    slots.forEach(function(s, i){
+      bMinX = Math.min(bMinX, s[0] - sizes[i][0] / 2 - 7);
+      bMaxX = Math.max(bMaxX, s[0] + sizes[i][0] / 2 + 7);
+      bMinY = Math.min(bMinY, s[1] - sizes[i][1] / 2 - 7);
+      bMaxY = Math.max(bMaxY, s[1] + sizes[i][1] / 2 + 7);
     });
+    function groupShift(min, max, lo, hi){
+      if (max - min <= hi - lo){
+        if (min < lo) return lo - min;
+        if (max > hi) return hi - max;
+        return 0;
+      }
+      return (lo + hi) / 2 - (min + max) / 2;
+    }
+    var gdx = groupShift(bMinX, bMaxX, MR.x, MR.x + MR.w);
+    var gdy = groupShift(bMinY, bMaxY, MR.y, MR.y + MR.h);
+    if (gdx || gdy){
+      slots = slots.map(function(s){ return [s[0] + gdx, s[1] + gdy]; });
+    }
     /* The completion frame wraps the settled slots as clamped. */
     var fMinX = Infinity, fMinY = Infinity, fMaxX = -Infinity, fMaxY = -Infinity;
     slots.forEach(function(s, i){
@@ -1853,11 +1903,22 @@
          the frame alike. */
       if (fragFrame){
         var g = L.group;
-        var fTop = Math.max(2, g.y);
-        fragFrame.style.left = Math.max(2, g.x) + "px";
-        fragFrame.style.top = fTop + "px";
-        fragFrame.style.width = Math.min(L.SW - 4, g.w) + "px";
-        fragFrame.style.height = Math.min(g.h, L.SH - 2 - fTop) + "px";
+        /* The frame is shifted into the stage as one piece, never
+           truncated side by side: the previous independent clamps
+           (left/top pinned at 2, width/height cut separately) left
+           its margins uneven around the settled set whenever the
+           group sat near a stage edge, and on short stages the cut
+           height drew the frame's bottom border up across the
+           cards' lower edges. One size, one position, clamped as a
+           whole — the 12px margin around the cards stays 12px on
+           every side the stage can afford. */
+        var fW = Math.min(g.w, L.SW - 4), fH = Math.min(g.h, L.SH - 4);
+        var fX = Math.max(2, Math.min(g.x, L.SW - 2 - fW));
+        var fY = Math.max(2, Math.min(g.y, L.SH - 2 - fH));
+        fragFrame.style.left = fX + "px";
+        fragFrame.style.top = fY + "px";
+        fragFrame.style.width = fW + "px";
+        fragFrame.style.height = fH + "px";
         fragFrame.style.opacity = (frameP * globalFade).toFixed(3);
         var clip = ((1 - frameP) * 50).toFixed(1);
         fragFrame.style.clipPath = "inset(0 " + clip + "% 0 " + clip + "%)";
