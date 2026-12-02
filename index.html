@@ -394,6 +394,7 @@
     margin-top:16px;font-size:14.5px;line-height:1.6;color:#EDEEF2;
     border:1px solid rgba(247,247,245,.3);border-radius:8px;padding:14px 16px;max-width:32em;
   }
+  .unit-copy .unit-note a{color:#FFF;font-weight:600;text-underline-offset:3px;}
   /* Structural visual frame — same grid + indigo language as the Hero */
   .unit-visual{
     background:var(--ai);border:1px solid rgba(198,161,74,.45);border-radius:10px;
@@ -602,6 +603,9 @@
   .terms li{font-size:14.5px;line-height:1.55;color:var(--ink-soft);padding-left:18px;position:relative;}
   .terms li::before{content:"";position:absolute;left:0;top:.55em;width:7px;height:7px;background:var(--karashi);border-radius:1px;}
   .terms li b{color:var(--ink);}
+  .choice p.seo-note{margin-top:10px;}
+  .pricing-apply{margin-top:44px;display:flex;flex-wrap:wrap;align-items:center;gap:14px 22px;}
+  .pricing-apply p{margin:0;font-size:14.5px;color:var(--ink-soft);}
 
   /* ---------- Steps ---------- */
   .steps{padding:110px 0;background:color-mix(in srgb, var(--ai) 5%, var(--bg));border-block:1px solid var(--line);}
@@ -671,6 +675,7 @@
   .faq .a{padding:0 4px 22px;color:var(--ink-soft);font-size:15.5px;max-width:44em;}
   .faq .a p{margin:0 0 10px;}
   .faq .a p:last-child{margin-bottom:0;}
+  .faq .a a{color:var(--shu);font-weight:600;}
 
   /* ---------- Apply / Ask ---------- */
   .apply{background:var(--ai-deep);color:var(--washi);padding:110px 0;}
@@ -763,19 +768,19 @@
               <span class="f-slot"></span>
               <span class="f-tag">Elsewhere</span>
               <span class="f-name">Social profile</span>
-              <span class="f-sub">Your photos and posts on a social platform</span>
+              <span class="f-sub">What do you offer, and how much does it cost?</span>
             </div>
             <div class="frag" data-frag="1" aria-hidden="true">
               <span class="f-slot"></span>
               <span class="f-tag">Elsewhere</span>
               <span class="f-name">Map listing</span>
-              <span class="f-sub">Your business hours and location</span>
+              <span class="f-sub">Where are you, and when are you open?</span>
             </div>
             <div class="frag" data-frag="2" aria-hidden="true">
               <span class="f-slot"></span>
               <span class="f-tag">Elsewhere</span>
               <span class="f-name">Messages</span>
-              <span class="f-sub">Customer questions and booking requests</span>
+              <span class="f-sub">How can I book an appointment?</span>
             </div>
           </div>
           <ul class="hero-roles" id="heroRoles" aria-label="What your website does">
@@ -871,7 +876,7 @@
             <span class="unit-num">04 — Schedule</span>
             <h3>Customers book while you work.</h3>
             <p>Let customers book available appointments online without needing to contact you first.</p>
-            <p class="unit-note">Booking setup with a free booking system is included in Basic management. A paid booking system can be used instead; its cost is billed separately.</p>
+            <p class="unit-note">Online booking setup is included with Basic management when using a free booking system. See <a href="#included">what's included</a> for details.</p>
           </div>
           <div class="unit-visual">
             <span class="uv-tag">Example: Online booking</span>
@@ -924,6 +929,7 @@
         <div class="inc rv"><span class="n">06</span><div>
           <h3>Built for phones first</h3>
           <p>Designed to work across phones, tablets, and desktop computers.</p>
+          <p class="means"><b>For you:</b> customers can read about your services comfortably on whatever device they use.</p>
         </div></div>
       </div>
     </div>
@@ -970,7 +976,7 @@
           <span class="stamp">At the end of the term, <em>the website is yours.</em></span>
           <span class="own-tag" id="ownTag">Owner: you</span>
         </div>
-        <p class="plus-note">Prefer Plus management during the term? Then it's <b>$149/mo</b> instead — the $1,188 total above is with Basic.</p>
+        <p class="plus-note">Prefer Plus management? With Plus, the monthly payment is $149, or $1,788 in total if you stay on Plus for all 12 payments.</p>
       </div>
     </div>
   </div>
@@ -995,6 +1001,7 @@
             <span class="c-name">Plus management</span>
             <div class="c-price">$99<small> /mo</small></div>
             <p>Includes hosting, up to five minor updates per month, monthly SEO maintenance, and priority support.</p>
+            <p class="seo-note">Monthly SEO maintenance includes reviewing page titles, metadata, and structured data, updating your Google Business Profile, and providing a brief performance report. Search rankings are not guaranteed.</p>
           </div>
         </div>
         <p class="default-note">If you don't make a choice at the end of the term, <b>Basic at $49/mo continues</b> — nothing stops, and you can change or stop it later under the terms on the right.</p>
@@ -1009,6 +1016,10 @@
           <li><b>Your domain is in your name</b> from the start, and at the end of the term the site files and design transfer to you.</li>
         </ul>
       </div>
+    </div>
+    <div class="wrap pricing-apply rv">
+      <a class="btn btn-shu" href="#apply">Apply for your website</a>
+      <p>Applying does not commit you to a contract. No card is required to apply.</p>
     </div>
   </section>
 
@@ -1031,7 +1042,7 @@
           <p>Colors, wording, photos, services — we change what doesn't feel like your business.</p>
         </div></div>
         <div class="step rv"><span class="num">4</span><div>
-          <h3>Sign and start your free trial.</h3>
+          <h3>Sign and start your free trial</h3>
           <p>Your payment card is registered when you sign the agreement. Your first 30 days are free, and billing begins on day 31. You can cancel at no cost during the first 30 days.</p>
         </div></div>
         <div class="step rv"><span class="num">5</span><div>
@@ -1067,7 +1078,7 @@
         </div>
         <div class="v-row rv">
           <span class="doubt">What if I want to stop?</span>
-          <p class="ev"><b>The cancellation terms are published above</b>, next to the price — free within 30 days of signing, and the exact fee after that.</p>
+          <p class="ev">You can cancel at no cost within the first 30 days. The notice requirements and any early cancellation fee are explained in the <a href="#terms">cancellation terms</a>.</p>
         </div>
         <div class="v-row rv">
           <span class="doubt">Who will I work with?</span>
@@ -1121,7 +1132,7 @@
         </details>
         <details>
           <summary>Can I cancel later?</summary>
-          <div class="a"><p>Give notice at least 7 days before your next billing date to avoid the next monthly charge. Your cancellation takes effect at the end of your current paid billing period. If you give notice less than 7 days before your next billing date, one more monthly payment will be charged, and your cancellation will take effect at the end of that billing period.</p><p>Early cancellation fee: the remaining unpaid balance of the $600 website design and build cost, calculated at $50 per remaining website installment (of the 12). Once that balance is paid, the website files and design are transferred to you.</p></div>
+          <div class="a"><p>Yes. After the first 30 days, you can cancel by giving notice. The timing of your notice determines whether another monthly payment is due. You'll also need to pay the remaining website balance before the files and design are transferred to you. See the <a href="#terms">cancellation terms</a> for full details.</p></div>
         </details>
         <details>
           <summary>Is a card required to apply?</summary>
