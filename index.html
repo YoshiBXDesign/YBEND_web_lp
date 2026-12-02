@@ -342,6 +342,18 @@
     animation:typeSettle 2s cubic-bezier(.22,.8,.3,1) both;will-change:transform;
   }
   .hero-h1 em{font-style:italic;color:var(--karashi);}
+  /* Controlled line breaks — hero headline. Same approach as the scene
+     lines and section headings: the two lines are block phrase units
+     that never wrap. The article "a" closes the first line in the
+     narrow regime (<900px) and opens the second line in the wide
+     regime; the inactive copy is display:none, so exactly one "a"
+     is rendered (and read) at any width. */
+  .hero-h1 .h1-line{display:block;white-space:nowrap;}
+  .hero-h1 .h1-a-narrow{display:none;}
+  @media (max-width:899px){
+    .hero-h1 .h1-a-wide{display:none;}
+    .hero-h1 .h1-a-narrow{display:inline;}
+  }
   @keyframes typeSettle{
     0%{transform:scale(1.05) translateY(-8px);}
     55%{transform:scale(.996) translateY(1px);}
@@ -480,7 +492,11 @@
   .hero-roles li::after{content:"";display:inline-block;width:9px;height:9px;background:var(--karashi);margin-left:14px;vertical-align:middle;}
   @media (max-width:899px){
     .hero-pin{padding-top:calc(var(--header-h) + 10px);padding-bottom:14px;}
-    .hero-h1{font-size:clamp(30px,8.6vw,40px);padding-right:56px;}
+    /* Narrow headline: the first designed line ("Give your business a")
+       is the longest line the H1 ever sets. A slightly smaller size
+       within the clamp and less right padding keep that line whole at
+       360px, still clear of the seal at the top right. */
+    .hero-h1{font-size:clamp(26px,8vw,40px);padding-right:40px;}
     .hero-stage{min-height:0;}
     .commercial{padding:14px 16px;margin-top:12px;}
     .commercial .svc-line{font-size:14.5px;}
@@ -948,7 +964,7 @@
       <div class="wrap hero-inner">
         <p class="hero-kicker">Own your space</p>
         <div id="heroTypeWrap">
-          <h1 class="hero-h1">Give your business a <em>home</em> of its own.</h1>
+          <h1 class="hero-h1"><span class="h1-line">Give your business<span class="h1-a-narrow"> a</span></span> <span class="h1-line"><span class="h1-a-wide">a </span><em>home</em> of its own.</span></h1>
         </div>
         <div class="hero-stage">
           <p class="hero-scene-line" id="heroSceneLine"><span class="sc-line"><span class="sc-sub">Your own place on the web —</span> <span class="sc-sub">a space that is yours, not</span></span> <span class="sc-line"><span class="sc-sub">a corner of someone else's platform.</span></span></p>
