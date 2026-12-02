@@ -369,9 +369,25 @@
     .hero-note{display:none;}
     .hero-progress{display:none;}
   }
-  /* Commercial layer — static in every scene, never animated */
+  @media (orientation:landscape) and (max-height:820px){
+    /* Short landscape only: settled cards stand slightly shorter —
+       tighter vertical padding (and a touch less inner spacing) —
+       so the settled row's bottom edge clears the commercial zone
+       below. Width, scale, timings and the presenting behaviour are
+       untouched, and portrait / tall layouts keep the roomier card. */
+    .frag{padding-top:10px;padding-bottom:10px;}
+    .frag .f-tag{margin-bottom:2px;}
+    .frag .f-sub{margin-top:1px;}
+  }
+  /* Commercial layer — static in every scene, never animated.
+     Shifted down a few px (top, paint-only offset on its existing
+     relative positioning — layout flow is unchanged) to open
+     clearance under the settled card row: 6px sits well inside the
+     18px gap to the progress row on tall screens, and inside the
+     pin's bottom padding (26px, 14px on short screens) where the
+     progress row is hidden, so it never reaches either. */
   .commercial{
-    position:relative;z-index:4;margin-top:22px;padding:20px 22px;
+    position:relative;top:6px;z-index:4;margin-top:22px;padding:20px 22px;
     background:var(--ai-deep);border:1px solid rgba(247,247,245,.28);border-radius:8px;
     max-width:640px;
   }
@@ -1521,17 +1537,22 @@
       lineMax = Math.max(lineMax, sceneLine.offsetHeight);
     });
     sceneLine.innerHTML = keepHTML;
-    /* The reserve below the copy is the original 14px plus a clear
-       gap of roughly one text line (~22px), so the settled card row —
-       its dashed slot outlines sit 7px above the cards and the
-       completion frame 12px — no longer crowds the copy's last line.
-       The motion stage's bottom edge is unchanged (MR still ends at
-       the stage bottom), so the settled group, frame included, stays
-       inside the stage and clear of the commercial zone; on the
-       shortest landscape stages the slot clamp centres the group in
-       the slightly smaller motion stage rather than letting it reach
-       either protected zone. */
-    var lineZoneH = lineMax + 36;
+    /* The reserve below the copy is the original 14px plus roughly
+       half of the clear gap that was added under the copy (~11px of
+       the ~22px), so about 10–12px of clear space remains between
+       the scene copy and the settled card row — its dashed slot
+       outlines sit 7px above the cards and the completion frame
+       12px, both still clear of the copy. Moving the row back up
+       partway also enlarges the motion stage by the same amount
+       (MR still ends at the stage bottom); combined with the
+       commercial zone's small downward shift and the slightly
+       shorter settled cards in short landscape layouts, the settled
+       group, frame included, stays inside the stage and clear of
+       the commercial zone below, in landscape and portrait alike.
+       On the shortest stages the slot clamp centres the group in
+       the motion stage rather than letting it reach either
+       protected zone. */
+    var lineZoneH = lineMax + 25;
     var rolesEl = document.getElementById("heroRoles");
     var rolesW = rolesEl ? rolesEl.offsetWidth : 0;
     var rolesH = rolesEl ? rolesEl.offsetHeight : 0;
