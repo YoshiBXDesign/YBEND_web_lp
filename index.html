@@ -1384,7 +1384,7 @@
      unchanged. */
   var sceneLines = [
     "<span class=\"sc-line\"><span class=\"sc-sub\">Your own place on the web —</span> <span class=\"sc-sub\">a space that is yours, not</span></span> <span class=\"sc-line\"><span class=\"sc-sub\">a corner of someone else's platform.</span></span>",
-    "<span class=\"sc-line\"><span class=\"sc-sub\">Your business may already</span> <span class=\"sc-sub\">be online — a profile here,</span></span> <span class=\"sc-line\"><span class=\"sc-sub\">a listing there, messages</span> <span class=\"sc-sub\">somewhere else.</span></span>",
+    "<span class=\"sc-line\"><span class=\"sc-sub\">Your business may already be online —</span></span> <span class=\"sc-line\"><span class=\"sc-sub\">a profile here, a listing there,</span> <span class=\"sc-sub\">messages somewhere else.</span></span>",
     "<span class=\"sc-line\"><span class=\"sc-sub\">Bring the information</span> <span class=\"sc-sub\">your customers need</span></span> <span class=\"sc-line\"><span class=\"sc-sub\">into one place.</span></span>",
     "<span class=\"sc-line\"><span class=\"sc-sub\">And a space that works</span> <span class=\"sc-sub\">for you, every day:</span></span>",
     "<span class=\"sc-line\">Now — see what your space can do.</span>"
@@ -1521,7 +1521,17 @@
       lineMax = Math.max(lineMax, sceneLine.offsetHeight);
     });
     sceneLine.innerHTML = keepHTML;
-    var lineZoneH = lineMax + 14;
+    /* The reserve below the copy is the original 14px plus a clear
+       gap of roughly one text line (~22px), so the settled card row —
+       its dashed slot outlines sit 7px above the cards and the
+       completion frame 12px — no longer crowds the copy's last line.
+       The motion stage's bottom edge is unchanged (MR still ends at
+       the stage bottom), so the settled group, frame included, stays
+       inside the stage and clear of the commercial zone; on the
+       shortest landscape stages the slot clamp centres the group in
+       the slightly smaller motion stage rather than letting it reach
+       either protected zone. */
+    var lineZoneH = lineMax + 36;
     var rolesEl = document.getElementById("heroRoles");
     var rolesW = rolesEl ? rolesEl.offsetWidth : 0;
     var rolesH = rolesEl ? rolesEl.offsetHeight : 0;
