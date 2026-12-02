@@ -12,6 +12,11 @@
 - Included: design and build, hosting, a domain registered in the customer's name, an inquiry form, online booking setup with a free booking system (included in Basic management), and minor content updates (up to two per month under Basic, completed within five business days).
 - Cancellation from day 31 onward: notice at least 7 days before the next billing date avoids the next charge; the early cancellation fee is the remaining unpaid balance of the $600 website cost, and the files and design transfer once it is paid.
 
-## Full details
+## Service information
 
-- [Web Designer LP](https://web.yoshibrandx.design/): pricing, terms, process, FAQ, and the application form.
+- [Service overview](https://web.yoshibrandx.design/#included)
+- [Pricing and payment schedule](https://web.yoshibrandx.design/#pricingScene)
+- [Contract and cancellation terms](https://web.yoshibrandx.design/#terms)
+- [How it works](https://web.yoshibrandx.design/#how)
+- [About the designer](https://web.yoshibrandx.design/#about)
+- [Frequently asked questions](https://web.yoshibrandx.design/#faq)
