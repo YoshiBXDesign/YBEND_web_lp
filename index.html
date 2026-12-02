@@ -89,8 +89,8 @@
   }
 
   /* ---------- Hero: OWN YOUR SPACE ---------- */
-  .hero-scene{background:var(--ai-deep);color:var(--washi);position:relative;height:685vh;}
-  @media (max-width:899px){ .hero-scene{height:439.3vh;} }
+  .hero-scene{background:var(--ai-deep);color:var(--washi);position:relative;height:619vh;}
+  @media (max-width:899px){ .hero-scene{height:400.9vh;} }
   .hero-pin{
     position:sticky;top:0;height:100svh;min-height:0;overflow:hidden;
     display:flex;flex-direction:column;
@@ -588,9 +588,14 @@
   .tl-status .month{font-family:var(--serif);font-size:21px;}
   .tl-status .paid{font-size:15px;color:var(--ink-soft);}
   .tl-status .paid b{font-family:var(--serif);font-size:21px;color:var(--ink);font-weight:400;}
-  .breakdown{display:flex;flex-wrap:wrap;gap:10px 28px;margin-top:14px;font-size:15.5px;color:var(--ink-soft);}
-  .breakdown b{color:var(--ink);}
-  .breakdown .total{font-family:var(--serif);font-size:19px;color:var(--ink);}
+  /* Breakdown figures stay fully legible but quiet: smaller, lighter
+     and more widely spaced than the two figures that carry the price
+     — the $99/month in the price head and the term total here, which
+     is the only large figure in this row. */
+  .breakdown{display:flex;flex-wrap:wrap;gap:12px 40px;margin-top:18px;font-size:14px;color:var(--ink-soft);align-items:baseline;}
+  .breakdown b{color:var(--ink-soft);font-weight:600;}
+  .breakdown .total{font-family:var(--serif);font-size:26px;color:var(--ink);}
+  .breakdown .total b{color:var(--ink);font-weight:400;}
   .own-line{
     margin-top:30px;display:flex;align-items:center;gap:16px;flex-wrap:wrap;
   }
@@ -611,6 +616,7 @@
   .pd-grid{display:grid;gap:44px;}
   @media (min-width:900px){ .pd-grid{grid-template-columns:7fr 5fr;gap:64px;} }
   .pd-grid h3{font-size:26px;margin-bottom:30px;}
+  .post-term-note{margin:-12px 0 30px;font-size:15.5px;line-height:1.6;color:var(--ink-soft);max-width:38em;}
   .choice-row{display:grid;gap:24px 12px;}
   @media (min-width:640px){ .choice-row{grid-template-columns:repeat(3,1fr);} }
   .choice{position:relative;border:1px solid var(--card-line);background:var(--card);border-radius:8px;padding:20px;}
@@ -654,12 +660,10 @@
   .v-rows{margin-top:48px;border-top:1px solid var(--line);}
   .v-row{display:grid;gap:6px;padding:24px 0;border-bottom:1px solid var(--line);}
   @media (min-width:860px){ .v-row{grid-template-columns:5fr 7fr;gap:40px;} }
-  .v-row .doubt{font-family:var(--serif);font-size:21px;line-height:1.3;}
-  .v-row .doubt::before{content:"“";}
-  .v-row .doubt::after{content:"”";}
+  .v-row .v-title{font-family:var(--serif);font-size:21px;line-height:1.3;}
   .v-row .ev{color:var(--ink-soft);font-size:15.5px;margin:0;}
   .v-row .ev b{color:var(--ink);}
-  .v-row .ev a{color:var(--shu);font-weight:600;}
+  .v-row .v-link{display:inline-block;margin-top:6px;color:var(--shu);font-weight:600;font-size:15.5px;text-underline-offset:3px;}
 
   /* ---------- About ---------- */
   .about{background:var(--ai);color:var(--washi);padding:110px 0;}
@@ -940,12 +944,12 @@
         <div class="inc rv"><span class="n">02</span><div>
           <h3>Your domain, in your name</h3>
           <p>Your web address (yourbusiness.com) is registered in your name from day one.</p>
-          <p class="means"><b>For you:</b> your domain is registered in your name from the start, so you retain control of your web address.</p>
+          <p class="means"><b>For you:</b> If you ever leave my service, your domain stays yours.</p>
         </div></div>
         <div class="inc rv"><span class="n">03</span><div>
           <h3>Hosting, handled</h3>
           <p>Your site is hosted and kept online as part of the service during management.</p>
-          <p class="means"><b>For you:</b> hosting is handled as part of your management, in one arrangement.</p>
+          <p class="means"><b>For you:</b> No hosting accounts to manage on your own, and one person to contact if a hosting issue comes up.</p>
         </div></div>
         <div class="inc rv"><span class="n">04</span><div>
           <h3>Online booking, set up for you</h3>
@@ -1016,6 +1020,7 @@
     <div class="wrap pd-grid">
       <div class="rv">
         <h3>After the 13 months — your choice</h3>
+        <p class="post-term-note">Once your website is paid off, the $50 monthly website payment ends. If you continue with management, you pay only for the plan you choose.</p>
         <div class="choice-row">
           <div class="choice">
             <span class="c-name">Self-managed</span>
@@ -1093,27 +1098,42 @@
     <div class="wrap">
       <p class="sec-label"><img class="sec-mark auto" src="data:image/svg+xml;base64,PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0iVVRGLTgiPz4KPHN2ZyBpZD0iTG9nbyIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIiB2aWV3Qm94PSIwIDAgMzkzLjAyIDQzMiI+CiAgPGRlZnM+CiAgICA8c3R5bGU+CiAgICAgIC5jbHMtMSB7CiAgICAgICAgZmlsbDogIzE4MWExYjsKICAgICAgfQogICAgPC9zdHlsZT4KICA8L2RlZnM+CiAgPHBhdGggY2xhc3M9ImNscy0xIiBkPSJNMTkyLjg2LDI5MC40OGwtLjkyLS4yM2MtNy42LDkuOTMtMTguMTYsMjUuODYtMjUuNTYsMzUuNjEtOC4xNCwxMC43My0xNy4yOCwyNC42MS0xOS43LDI4LjYzLTIuNDEsNCwyLjYzLDExLjg0LTE4LjU4LDE5LjE5LTYuMzksMi4yMi0xNi4xNS0uNjEtMTkuNzUtNC4wMi05LjAxLTguNTEtMTcuNi0xOS45Mi0xMC43Mi0yNy44MSwxMC4zNC0xMS44Niw1Ljg1LTEyLjkzLTUuMDYtMTIuOTMtNC44MSwwLTEwLjYsMS43MS0xNC45Nyw0LjI4LTguNTIsNS4wOC0xNS4xNCwxMy4xMi0xOS4yLDIyLjE4LTUuNDIsMTEuNDYsNC4zOSwyMi4xMywxNC4wNiwyNi45MSwzLjE2LDEuNTUsNi44LDMuODksMTAuMjcsNC42Myw2OC4xNywxMy42LDEyNC4xNS0yMi40OCwxMTAuMTMtOTYuNDRaTTI4OC45NCwzMzkuODhjLTguNzgtMi42MS0xNy42NC00LjE5LTI1Ljg0LTcuOTctNi41LTMtMTUuNTEtMTIuNjQtMTguMTYtMjIuMTgtNi42NS0yMy45MywxNy4wMy00My45NiwyNy4wNy02NC45Ny4xNC0uMjgtLjE3LS41Ny0uNDUtLjQyLTUuMDcsMS41OC05Ljc2LDIuMjktMTQuNjYsNC4wNi0xMC43MywzLjcxLTIyLjEsNi44My0zMS4zMiwxMy43LTMuMTksMi42MS03LjE1LDUuNjgtOS43MiwxMC41NywzLjg2LDYuNzYsOS40MSwxNy4wMiw5LjU4LDI0LjgzLDcuMTEsMjQuNzYtOC4zOSw0OS44Mi0yNC4wMSw2Ny44LTIwLjI2LDE4LjQ5LTQ1LjkxLDI5LjE0LTcyLjY5LDMzLjk4LTIxLjMxLDIuNjctNDQuOTEsNy41LTY1LTIuNTgtMTcuODQtMTAuMTEtMjYuNTUtMzUuNTgtMTIuNDQtNTIuMTQsMTQuNTMtMjAuNTcsNDIuNjgtMzkuOCw2My4zMy0zNC4zOCwxMi40NSwzLjI3LDEwLjg1LDEwLjYxLDE4LjQ4LDEwLjYxLDkuMTgsMCwzOC4wOS0yOC45OCw1Mi44NC00MS4yOS0yOS4zMi0xOS4yNS02OC42OSwxLjQ3LTk1LjU4LDE3LjQ5LTYuODYsMy44OS0xNS4zLDUuOTMtMjIuMDYsMTEuMzMtMy40NCwyLjc1LTUuMzQsNy41OC04LjM2LDEwLjYtOC43Niw2LjMyLTE3LjQsNi44NS0yOC4xNC0xMi44Mi05Ljk2LTE4LjIyLDE3LjgyLTI2Ljc0LDM3LjE5LTMwLjIsMTguNDktNi42LDQ1LjU0LTI5LjcsNjIuMDItNDMuMjktLjg3LS4xOS0uNjItLjE5LTEuNy0uMzktNi40OCwyLjA0LTI0Ljg1LDEyLjY5LTI4LjgyLDcuOTQtNi41NS03LjgyLTIwLjIzLTIyLjU5LTE0LjI0LTM0LjA3LDUuMDItNy40MSwxNC44Mi0xMC41LDIyLjU0LTE0LjUyLDExLjk2LTYuMDgsMzEuMTctMjIuNDcsNDEuOTYtMzAuNDYsMi4wNi0xLjUzLDEuMDEtMS43MS0xLjExLTIuMTgtMjUuOSw3LjQxLTMyLjkzLDExLjQxLTQ0Ljc2LTE0LjAzLTQuODUtMTAuNDQsMTMuNS0xNy42OCwyMC43MS0yMC41OSw2LjM5LTIuNTksMTIuMzMtNy4xLDE4LjIyLTEwLjc2LDExLjgxLTcuMzYsMjQuNDQtMTQuMDYsMzUuNi0yMi4zNywxMC45NS04LjE1LDI0LjcxLTE4LjksMzAuNDYtMzEuNjItMTEuNzYtMy45MS0zMC42MiwyLjk5LTQxLjQsNy44Ny0xMi4yOCw1LjU1LTI4Ljk3LDE2Ljk0LTM2LjgsMjcuODYtOC4xNSwxMS4zNy00LjQ0LDI0Ljg5LTE4Ljg0LDI2Ljc4LTE2LjIyLDIuMzUtMzAuMzktOS40MS0zNy45My0yMi43Ni0xMS4wMy0xNi40NS0yMy4xOS0yOC4xMy05Ljc2LTQ4LjQyLDQuOTYtNi4wOSwxMi43OC05LjEyLDE4Ljk1LTMuNzQsOS42Nyw1LjkxLDE2LjI2LDE0LjI3LDIxLjk5LDI0LjE3LDcuNTIsMTMsOTEuMTktMjcuNDUsMTA0LjIyLTM1Ljc4LDE1LjQ4LTkuMTQsMjcuMy02LjcxLDQyLjIsMS42OCwxMy4yNyw2LjgsNTEuODEsMzIuODcsMTkuMjIsMzkuOS0xNC4wOCw5LjQ3LTI3LjM1LDE5LjU2LTQyLjA0LDI3LjgzLTYuMDgsMy4xMi0xMy42OSw3LjItMTguOTksMTEuMzgsMCwwLDAsLjg4LDAsLjg4LDguNDQsOC4xLDIyLjQ2LDExLjEsMjguODksMjEuMDQtMy45MiwxMC43OS0xNi42MSwxMy41OC0yNy4zMywxNC42Mi0xMC42LDEuOTgtMjEuODgsOC4yLTMwLjUzLDEzLjcyLTEzLjM5LDktMjUuNjksMTYuMzgtMzguOTgsMjUuNDMuNTMsMi42OCwxMi40Ni0zLDE0LjQzLTQuMTgsMTIuNjYtOC42LDM2LjE2LjgxLDQ3LjI0LDkuNDYsMTUuMTIsMTAuNjgsMTAuMzgsMTYuMTYtNC40OSwyMi4zMi0xNC44Niw4LjAxLTMyLjk5LDE3LjExLTQyLjMzLDMwLjU1LDE3LjM2LS40MywzMy42OCwyLjI3LDQ4LjE0LDEyLjY1LDEuMzIuOTIsMi4yNCwxLjA4LDMuNjMtLjA1LDIwLjY3LTE4LjExLDQ2LjIxLTI3Ljk4LDY5LjE5LTQyLjQxLDE1Ljk5LTEwLjI2LDM2Ljg5LTQuMzQsNTAuNzQsNi45NiwxNC42LDExLjQzLjE3LDI0LjUzLTkuMjgsMzMuOTgtOS44MSw5LjgxLTE4LjQ4LDE5LjU4LTI2LjEsMzEuNTItMiw0LjA1LTYuMTYsMTAuMjUsMSwxMS43OSwxNS43MSwzLjM4LDMwLjkyLDkuMDMsNDUuMTQsMTYuNDcsMTguMjIsOS4yOCwzMy44MywyMS43MSwxNC4xMiw0MC4yNC0yMi4zMiwxMi4zMS00OS43NCwxMS41My03NC42LDEyLjgtMjkuMzYsMS41LTYwLjExLDExLjQ4LTg5LjU4LDE5Ljg0LTEuMjIuMzktMS40NS0uNzEtLjQ4LTEuMDUsMzEuMTMtMTEuNjksODAuMjYtMjYuNDMsOTkuNDMtNTMuMDFaIi8+Cjwvc3ZnPg==" alt="" aria-hidden="true" />Before you decide</p>
       <h2>Know what you're getting before you decide.</h2>
-      <p class="lede">Before you sign a contract, you can review your demo, the pricing, the terms, and the person you'll be working with.</p>
+      <p class="lede">Review what matters before you sign a contract.</p>
       <div class="v-rows">
         <div class="v-row rv">
-          <span class="doubt">Can I see a demo before I commit?</span>
-          <p class="ev"><b>This page itself</b> — its design, its motion, how it reads on your phone — and <b>the demo made for your business</b>, which you can review before any contract.</p>
+          <span class="v-title">Your own demo</span>
+          <div>
+            <p class="ev">Review a website demo made for your business before signing.</p>
+            <a class="v-link" href="#how">See how it works</a>
+          </div>
         </div>
         <div class="v-row rv">
-          <span class="doubt">What will I pay in total?</span>
-          <p class="ev"><b>The monthly amount, the total over the term, and what happens after</b> — see <a href="#pricing">pricing &amp; terms</a>.</p>
+          <span class="v-title">Pricing</span>
+          <div>
+            <p class="ev">See the monthly payment and total cost for each management plan.</p>
+            <a class="v-link" href="#pricingScene">View pricing</a>
+          </div>
         </div>
         <div class="v-row rv">
-          <span class="doubt">When will I own the website?</span>
-          <p class="ev"><b>The domain is registered in your name</b> from day one, and the site files and design transfer to you at the end of the term — it's written in the terms beside the pricing.</p>
+          <span class="v-title">Website ownership</span>
+          <div>
+            <p class="ev">Understand what you own and when ownership transfers to you.</p>
+            <a class="v-link" href="#terms">View ownership terms</a>
+          </div>
         </div>
         <div class="v-row rv">
-          <span class="doubt">What if I want to stop?</span>
-          <p class="ev">You can cancel at no cost within the first 30 days. The notice requirements and any early cancellation fee are explained in the <a href="#terms">cancellation terms</a>.</p>
+          <span class="v-title">Cancellation terms</span>
+          <div>
+            <p class="ev">Review the free cancellation period, notice requirements, and any early cancellation fee.</p>
+            <a class="v-link" href="#terms">View cancellation terms</a>
+          </div>
         </div>
         <div class="v-row rv">
-          <span class="doubt">Who will I work with?</span>
-          <p class="ev">The person who builds your site is the person you talk to — see the <a href="#about">About section</a> below.</p>
+          <span class="v-title">Your designer</span>
+          <div>
+            <p class="ev">Get to know the person you'll work with directly.</p>
+            <a class="v-link" href="#about">About me</a>
+          </div>
         </div>
       </div>
     </div>
@@ -2018,23 +2038,45 @@
      opacity/transform on every scroll frame, and a transition would make
      it chase each new value instead of tracking the scroll. */
 
-  /* Final-scene dwell stretch: the last scene copy ("And a space
-     that works for you, every day:", with the role lines) was
-     getting too little scroll to read, so its stretch of the
-     timeline now takes twice the scroll. Raw progress q is warped
-     before heroUpdate sees it: everything before the scene and the
-     scene-5 tail after it keep their original scroll distances
-     (the pin is lengthened by exactly the scene's old share —
-     travel ×1.17, hero height 600→685vh / 390→439.3vh), while the
-     timeline segment 0.71–0.88 advances at half speed, doubling
-     the dwell. Every internal timing (role-line entry, the exit
-     fades, the plane sweep) is expressed in warped progress, so
-     each keeps its position relative to the scene it belongs to. */
+  /* Scroll-distance warp: raw progress q is warped before
+     heroUpdate sees it, in two places — and only those two.
+     (1) Final-scene dwell stretch: the last scene copy ("And a
+     space that works for you, every day:", with the role lines)
+     was getting too little scroll to read, so its stretch of the
+     timeline takes twice the scroll. Everything before the scene
+     and the scene-5 tail after it keep their original scroll
+     distances, while the timeline segment 0.71–0.88 advances at
+     half speed, doubling the dwell. Every internal timing
+     (role-line entry, the exit fades, the plane sweep) is
+     expressed in warped progress, so each keeps its position
+     relative to the scene it belongs to.
+     (2) Intro compression: the introduction segment only — scene
+     lines 1–2 and the transition into scene line 3, up to the
+     start of the card sequence at p 0.331 — is traversed at
+     0.6× the normal scroll rate, so the first card's presentation
+     begins noticeably earlier (about 19% of the pin's scroll,
+     down from about 28%). The pin is shorter by exactly the
+     distance taken out of the intro (travel ×1.0376 instead of
+     ×1.17; hero height 685→619vh desktop / 439.3→400.9vh
+     mobile). Every segment from the card sequence onward — each
+     card's band, hold and travel, the completion beat, the
+     role-line scene and the doubled dwell above — keeps its
+     original scroll distance exactly, because in warped progress
+     all of its timings are unchanged; only the mapping through
+     the intro stretch is faster. The commercial zone is never
+     touched by this code and does not move.
+     Cumulative scroll distance (in units where one unit of
+     warped progress normally costs one unit of scroll):
+       p 0.331 (card sequence starts) at scroll 0.331 × 0.6 = 0.1986
+       p 0.71  (role scene starts)    at scroll 0.1986 + 0.379 = 0.5776
+       p 0.88  (final scene starts)   at scroll 0.5776 + 0.34  = 0.9176
+       p 1.00                         at scroll 0.9176 + 0.12  = 1.0376 */
   function heroWarp(q){
-    var s = q * 1.17;
-    if (s <= 0.71) return s;
-    if (s <= 1.05) return 0.71 + (s - 0.71) / 2;
-    return 0.88 + (s - 1.05);
+    var s = q * 1.0376;
+    if (s <= 0.1986) return s / 0.6;
+    if (s <= 0.5776) return 0.331 + (s - 0.1986);
+    if (s <= 0.9176) return 0.71 + (s - 0.5776) / 2;
+    return 0.88 + (s - 0.9176);
   }
 
   function update(){
