@@ -637,7 +637,31 @@
   .js .unit.on .adapt-frame .page-mock{border-radius:18px;}
   .adapt-frame .prow{flex-wrap:wrap;}
   .adapt-frame .prow .p-lines{min-width:110px;}
-  .adapt-labels{display:flex;justify-content:space-between;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#C9CEDD;margin-top:12px;}
+  .adapt-labels{display:flex;justify-content:space-between;align-items:center;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#C9CEDD;margin-top:12px;}
+  /* ADAPT toggle: the corner labels are real controls. A visitor's choice
+     is carried by .adapt-desktop / .adapt-mobile on the unit and overrides
+     the one-way intro state (.on); the frame's own width / radius
+     transitions drive the morph, and the global reduced-motion rule
+     (transition:none) makes a click switch instantly. The negative
+     margins widen each hit area without moving the label text off the
+     stage corners. */
+  .adapt-btn{
+    font:inherit;color:#C9CEDD;background:none;border:none;cursor:pointer;
+    padding:12px 14px;margin:-12px 0;
+  }
+  .adapt-btn:first-child{margin-left:-14px;}
+  .adapt-btn:last-child{margin-right:-14px;}
+  .adapt-btn:hover{color:#FFF;}
+  .adapt-btn:focus-visible{outline:2px solid var(--karashi);outline-offset:2px;}
+  .adapt-btn.is-active{color:var(--karashi);text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:5px;}
+  .unit.adapt-mobile .adapt-frame{width:196px;}
+  .unit.adapt-mobile .adapt-frame .page-mock{border-radius:18px;}
+  .unit.adapt-desktop .adapt-frame{width:100%;}
+  .unit.adapt-desktop .adapt-frame .page-mock{border-radius:6px;}
+  .js .unit.on.adapt-mobile .adapt-frame{width:196px;}
+  .js .unit.on.adapt-mobile .adapt-frame .page-mock{border-radius:18px;}
+  .js .unit.on.adapt-desktop .adapt-frame{width:100%;}
+  .js .unit.on.adapt-desktop .adapt-frame .page-mock{border-radius:6px;}
   /* CONNECT: form assembles field by field */
   .ffield{margin-bottom:14px;transition:opacity .55s ease,transform .55s ease;transition-delay:var(--d,0s);}
   .js .ffield{opacity:0;transform:translateY(16px);}
@@ -1039,7 +1063,7 @@
           </div>
         </div>
 
-        <div class="unit flip rv">
+        <div class="unit flip rv" id="adaptUnit">
           <div class="unit-copy">
             <span class="unit-num">02 — Adapt</span>
             <h3>The same page, on their phone.</h3>
@@ -1057,7 +1081,7 @@
                 </div>
               </div>
             </div>
-            <div class="adapt-labels" aria-hidden="true"><span>Desktop</span><span>Mobile</span></div>
+            <div class="adapt-labels"><button type="button" class="adapt-btn is-active" id="adaptBtnDesktop" aria-pressed="true">Desktop</button><button type="button" class="adapt-btn" id="adaptBtnMobile" aria-pressed="false">Mobile</button></div>
           </div>
         </div>
 
@@ -1582,6 +1606,48 @@
       }
     });
   });
+
+  /* ---- Adapt unit: DESKTOP / MOBILE toggle ----
+     The one-time scroll intro is untouched: the reveal observer below
+     adds .on, which morphs the frame to phone width. The corner labels
+     are buttons — a click sets .adapt-desktop / .adapt-mobile on the
+     unit, which overrides the .on state and re-runs the same morph to
+     the chosen form. Once the visitor clicks, their choice owns the
+     state: the intro's end-state sync (the MutationObserver) steps
+     aside, and scrolling away and back changes nothing, because the
+     reveal observer fires only once. Registered before the
+     reduced-motion return so the buttons stay operable in that mode
+     too — there the global CSS kills transitions, so clicks switch
+     the form instantly. */
+  var adaptUnit = document.getElementById("adaptUnit");
+  var adaptBtnDesktop = document.getElementById("adaptBtnDesktop");
+  var adaptBtnMobile = document.getElementById("adaptBtnMobile");
+  var adaptPicked = false;
+  function setAdapt(state){
+    if (!adaptUnit) return;
+    var mobile = state === "mobile";
+    adaptUnit.classList.toggle("adapt-mobile", mobile);
+    adaptUnit.classList.toggle("adapt-desktop", !mobile);
+    if (adaptBtnDesktop){
+      adaptBtnDesktop.setAttribute("aria-pressed", String(!mobile));
+      adaptBtnDesktop.classList.toggle("is-active", !mobile);
+    }
+    if (adaptBtnMobile){
+      adaptBtnMobile.setAttribute("aria-pressed", String(mobile));
+      adaptBtnMobile.classList.toggle("is-active", mobile);
+    }
+  }
+  if (adaptBtnDesktop) adaptBtnDesktop.addEventListener("click", function(){ adaptPicked = true; setAdapt("desktop"); });
+  if (adaptBtnMobile) adaptBtnMobile.addEventListener("click", function(){ adaptPicked = true; setAdapt("mobile"); });
+  if (adaptUnit && "MutationObserver" in window){
+    var adaptIntroWatch = new MutationObserver(function(){
+      if (adaptUnit.classList.contains("on")){
+        adaptIntroWatch.disconnect();
+        if (!adaptPicked) setAdapt("mobile");
+      }
+    });
+    adaptIntroWatch.observe(adaptUnit, { attributes: true, attributeFilter: ["class"] });
+  }
 
   if (reduced) return; /* Everything stays in its settled, readable state. */
   document.documentElement.classList.add("js");
