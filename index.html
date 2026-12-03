@@ -1545,8 +1545,8 @@
      position inside the scene whose progress maps to month k; the
      scroll-driven update() below renders the state, so the display is
      driven by the scroll position and stays in sync with it.
-     Unpinned (phones / short viewports, no pin): the timeline follows scroll as the
-     scene passes through the viewport (see progressThrough() below).
+     Unpinned (phones / short viewports, no pin): the timeline follows the
+     month grid's own passage through the viewport (see progressTrack() below).
      A tap sets an override that renders that month's state and HOLDS
      it while the scene stays on screen — scrolling does not fight the
      tap. The hold clears only once the scene has fully left the
@@ -1675,19 +1675,29 @@
     var p = -r.top / total;
     return Math.max(0, Math.min(1, p));
   }
-  /* Passage progress for an UNPINNED scene (mobile pricing): 0 at the
-     moment the scene's top edge enters at the viewport's bottom edge,
-     1 at the moment its bottom edge leaves at the viewport's top edge,
-     linear in between. The page itself scrolls normally throughout —
-     nothing is pinned or hijacked; the timeline merely reflects where
-     the scene currently is on its way through. */
-  function progressThrough(scene){
-    var r = scene.getBoundingClientRect();
+  /* Passage progress for the UNPINNED pricing timeline (phones):
+     keyed to the month grid itself, not to the whole pricing scene.
+     The scene is much taller than the grid (heading, price block,
+     summary and totals surround it), so the old scene-passage
+     mapping started filling cells before the grid entered the
+     screen and kept filling after it had scrolled away — the price
+     state visibly chased the scroll instead of following it
+     (owner report, 2026-12-03). Now: 0 while the grid's top edge
+     is still below 92% of the viewport height, 1 once the grid's
+     bottom edge reaches 38% — every cell changes while the grid is
+     on screen, and the summary line directly under the grid is
+     still in view when the count completes. The page itself
+     scrolls normally throughout; nothing is pinned or hijacked. */
+  function progressTrack(){
+    var track = document.getElementById("tlTrack");
+    if (!track) return 0;
+    var r = track.getBoundingClientRect();
     var vh = window.innerHeight;
-    var total = r.height + vh;
+    var start = vh * 0.92;
+    var end = vh * 0.38;
+    var total = r.height + start - end;
     if (total <= 0) return 1;
-    var p = (vh - r.top) / total;
-    return Math.max(0, Math.min(1, p));
+    return Math.max(0, Math.min(1, (start - r.top) / total));
   }
   function seg(p, a, b){ return Math.max(0, Math.min(1, (p - a) / (b - a))); }
   function lerp(a, b, t){ return a + (b - a) * t; }
@@ -2417,8 +2427,8 @@
     /* Pricing timeline. Pinned (desktop and portrait tablets):
        pinned-scene progress via progressOf(), identical in both.
        Unpinned (phones / short viewports): scroll-follow via
-       progressThrough() — month 1
-       as the scene enters, complete as it leaves. A tapped month's
+       progressTrack() — the fill tracks the month grid itself, from
+       its entry into the viewport to its reading position. A tapped month's
        override wins while the scene is anywhere on screen; once the
        scene has fully left the viewport the override is dropped, so
        re-entering hands control back to the scroll position with no
@@ -2430,12 +2440,12 @@
         var tlr = tlScene.getBoundingClientRect();
         if (tlr.bottom <= 0 || tlr.top >= window.innerHeight){
           tlOverride = null;
-          renderPricing(progressThrough(tlScene));
+          renderPricing(progressTrack());
         } else {
           renderPricing(tlOverride);
         }
       } else {
-        renderPricing(progressThrough(tlScene));
+        renderPricing(progressTrack());
       }
     }
   }
