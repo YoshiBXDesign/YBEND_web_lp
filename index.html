@@ -219,8 +219,10 @@
   .brand-functional{width:312px;max-width:58vw;height:auto;display:block;}
   .brand-symbol{height:38px;width:auto;display:none;}
   @media (max-width:560px){
-    .brand-functional{display:none;}
-    .brand-symbol{display:block;}
+    /* The header carries the Functional Logo at every width (owner
+       direction 2026-12-03): no symbol swap on phones; the lockup
+       simply narrows so it still clears the Apply button. */
+    .brand-functional{width:200px;max-width:52vw;}
   }
   nav.main{margin-left:auto;display:flex;align-items:center;gap:4px;}
   nav.main a{
@@ -562,6 +564,11 @@
     background:var(--ai-deep);border:1px solid rgba(247,247,245,.28);border-radius:8px;
     max-width:640px;
   }
+  /* Phone-only home of the commercial zone (see the relocation
+     script): a dark band directly after the hero scene, so the
+     zone keeps its dark context once it leaves the pin. */
+  .commercial-band{background:var(--ai-deep);padding:2px 24px 40px;}
+  .commercial-band .commercial{margin:20px auto 0;top:0;}
   .commercial .svc-line{margin:0;font-size:16.5px;line-height:1.55;color:#EDEEF2;}
   .commercial .svc-line strong{color:#FFF;font-family:var(--serif);font-weight:400;font-size:19px;}
   .hero-ctas{display:flex;flex-wrap:wrap;gap:12px 20px;margin-top:16px;align-items:center;}
@@ -1806,6 +1813,45 @@
      changes and once webfonts land): reading layout on every scroll
      frame forces a synchronous reflow each time and makes the scenes
      stutter on tablet hardware. */
+  /* Commercial-zone placement (owner-approved repair, 2026-12-03):
+     on phones the pinned hero cannot hold the headline, the three
+     settled cards and the commercial zone in one viewport height —
+     measured: the settled stack needs ~311px where ~174px remains,
+     so it overflowed the motion stage at both ends, riding over the
+     scene copy above and the commercial zone below. At <=560px the
+     commercial zone therefore moves out of the pin into a dark band
+     directly after the hero scene, and the stage takes the freed
+     height. Wider layouts keep it inside the pin, static in every
+     scene, exactly as before. */
+  var commercialEl = document.querySelector(".commercial");
+  var heroSceneEl2 = document.querySelector(".hero-scene");
+  var heroPinEl = document.querySelector(".hero-pin");
+  var commercialBand = null;
+  var commercialHomeParent = null; /* the zone's original parent in the pin */
+  var commercialHomeNext = null;   /* and the node it sits before there */
+  function placeCommercial(){
+    if (!commercialEl || !heroSceneEl2) return;
+    var phone = window.matchMedia("(max-width:560px)").matches;
+    if (phone && commercialEl.parentNode !== commercialBand){
+      commercialHomeParent = commercialEl.parentNode;
+      commercialHomeNext = commercialEl.nextSibling;
+      if (!commercialBand){
+        commercialBand = document.createElement("div");
+        commercialBand.className = "commercial-band";
+      }
+      heroSceneEl2.after(commercialBand);
+      commercialBand.appendChild(commercialEl);
+      heroLayout = null;
+    } else if (!phone && commercialBand && commercialEl.parentNode === commercialBand){
+      commercialHomeParent.insertBefore(commercialEl, commercialHomeNext);
+      commercialBand.remove();
+      commercialBand = null;
+      commercialHomeParent = null;
+      commercialHomeNext = null;
+      heroLayout = null;
+    }
+  }
+
   var fragFrame = document.getElementById("fragFrame");
   var stageEl = document.querySelector(".hero-stage");
   var gridEl = document.querySelector(".hero-gridlines");
@@ -2418,6 +2464,7 @@
       settleAnim = null; bandOffset = 0;
       fine = window.matchMedia("(min-width: 900px)").matches;
       tlPinned = window.matchMedia(TL_PIN_MQ).matches;
+      placeCommercial();
       computeHeroLayout();
       update();
     } else if (y !== lastY){
@@ -2447,6 +2494,7 @@
     }
     window.requestAnimationFrame(frame);
   }
+  placeCommercial();
   update();
   window.requestAnimationFrame(frame);
 })();
